@@ -1,0 +1,131 @@
+# Scheduled data refresh: detect a new Deadlock build / stale derived artifacts, rebuild them
+# (tools/pipeline.py, all-or-nothing), run the full test suite, commit as github-actions[bot],
+# then publish a release through release.yml. GITHUB_TOKEN only - no secrets.
+name: patch
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"            # every 3 h (off the hour: GitHub delays top-of-hour schedules)
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "comma separated artifacts (empty = everything stale)"
+        required: false
+        default: ""
+      force:
+        description: "rebuild even if fresh (use with only)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: patch
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300                # the weekly situational rebuild: fetch + ~50 CPU-min of training
+    permissions:
+      contents: write                   # push the refreshed artifacts
+    outputs:
+      committed: ${{ steps.commit.outputs.committed }}
+      sha: ${{ steps.commit.outputs.sha }}
+    env:
+      PIPELINE_STATE: ${{ github.workspace }}/.pipeline-cache/state.json
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip numpy
+
+      # data/raw (assets), the situational match store and the pipeline state/history live in the
+      # actions cache, never in git. Rolling key: restore the newest, save a new one every run.
+      - name: Restore pipeline cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            data/raw
+            ~/.cache/deadlock-timers
+            .pipeline-cache
+          key: pipeline-${{ github.run_id }}
+          restore-keys: pipeline-
+
+      - name: Check what is stale
+        id: check
+        run: python tools/pipeline.py check
+
+      - name: Rebuild stale artifacts (all-or-nothing)
+        id: run
+        if: steps.check.outputs.any_stale == 'true' || inputs.force || inputs.only
+        env:
+          ONLY: ${{ inputs.only }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          args=(run --report dist/pipeline-report.json)
+          if [ -n "$ONLY" ]; then args+=(--only "$ONLY"); fi
+          if [ "$FORCE" = "true" ]; then args+=(--force); fi
+          python tools/pipeline.py "${args[@]}"
+
+      - name: Full unit test suite
+        if: steps.run.outcome == 'success'
+        run: python -m unittest discover -s tests
+
+      - name: Commit artifacts
+        id: commit
+        if: steps.run.outcome == 'success'
+        env:
+          REBUILT: ${{ steps.run.outputs.rebuilt }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          echo "committed=false" >> "$GITHUB_OUTPUT"
+          mapfile -t outs < <(python tools/pipeline.py outputs)
+          git add -A -- "${outs[@]}"
+          if git diff --cached --quiet; then
+            echo "artifacts unchanged"; exit 0
+          fi
+          build=$(python -c "import json;print(json.load(open('deadlock_timers/data/gamedata.json'))['client_version'])")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "data: refresh ${REBUILT:-artifacts} (game build ${build}) [pipeline]"
+          git pull --rebase origin "$BRANCH"
+          git push origin "HEAD:$BRANCH"
+          echo "committed=true" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload pipeline report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-report-${{ github.run_id }}
+          path: dist/pipeline-report.json
+          if-no-files-found: ignore
+
+      - name: Save pipeline cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            data/raw
+            ~/.cache/deadlock-timers
+            .pipeline-cache
+          key: pipeline-${{ github.run_id }}
+
+  # Pushes made with GITHUB_TOKEN do not trigger other workflows, so the release is called directly.
+  release:
+    needs: refresh
+    if: needs.refresh.outputs.committed == 'true'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    with:
+      ref: ${{ needs.refresh.outputs.sha }}

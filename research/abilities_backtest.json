@@ -1,0 +1,537 @@
+{
+ "policy": "2026-11-28b",
+ "t0": 1795716000,
+ "split": 1795802400,
+ "now": 1795894978,
+ "heroes": {
+  "Infernus": {
+   "baseline": {
+    "train_n": 59555,
+    "test_n": 55413,
+    "mf_pick": "Afterburn",
+    "mf_consensus": "Afterburn",
+    "mf_changed": false,
+    "u12_pick": [
+     "Afterburn",
+     "Flame Dash"
+    ],
+    "u12_consensus": [
+     "Afterburn",
+     "Flame Dash"
+    ],
+    "u12_changed": false
+   },
+   "matchup": {
+    "tests": 56,
+    "paired": 56,
+    "fired": 0,
+    "fired_test_positive": 0,
+    "fired_test_lb90_positive": 0,
+    "fired_mean_test_diff_pp": null,
+    "calibration_slope": 0.7673299296246833,
+    "raw_test_sd_pp": 3.3821980714766076
+   },
+   "fired": [],
+   "top_train": [
+    {
+     "enemy": "Lash",
+     "kind": "mf",
+     "key": 3516947824,
+     "train_shrunk": 0.02373772370421666,
+     "train_raw": 0.05075400196047003,
+     "train_lb": 0.010478184984296273,
+     "fired": false,
+     "train_n": 931,
+     "test_raw": 0.07344774399626613,
+     "test_se": 0.018901975228578158,
+     "test_n": 1031,
+     "label": "Flame Dash"
+    },
+    {
+     "enemy": "Victor",
+     "kind": "u12",
+     "key": [
+      1593133799,
+      491391007
+     ],
+     "train_shrunk": 0.02076837760151446,
+     "train_raw": 0.06312362105746316,
+     "train_lb": 0.009505050488291433,
+     "fired": false,
+     "train_n": 427,
+     "test_raw": -0.027279958101927737,
+     "test_se": 0.027418037902420485,
+     "test_n": 409,
+     "label": "Afterburn > Napalm"
+    },
+    {
+     "enemy": "Venator",
+     "kind": "mf",
+     "key": 3516947824,
+     "train_shrunk": 0.021820786184014902,
+     "train_raw": 0.03836972565786123,
+     "train_lb": 0.007938209749853565,
+     "fired": false,
+     "train_n": 1332,
+     "test_raw": -0.011799362321519347,
+     "test_se": 0.016905865635136196,
+     "test_n": 1292,
+     "label": "Flame Dash"
+    },
+    {
+     "enemy": "Deadman Danny",
+     "kind": "mf",
+     "key": 3516947824,
+     "train_shrunk": 0.018846745280827477,
+     "train_raw": 0.04445808547270874,
+     "train_lb": 0.00734440783522943,
+     "fired": false,
+     "train_n": 579,
+     "test_raw": 0.04634051640458159,
+     "test_se": 0.02462416578057858,
+     "test_n": 606,
+     "label": "Flame Dash"
+    },
+    {
+     "enemy": "Holliday",
+     "kind": "mf",
+     "key": 3516947824,
+     "train_shrunk": 0.0165631133736686,
+     "train_raw": 0.03494310405505807,
+     "train_lb": 0.00506801510984637,
+     "fired": false,
+     "train_n": 535,
+     "test_raw": -0.006051894789709855,
+     "test_se": 0.025137923342130566,
+     "test_n": 578,
+     "label": "Flame Dash"
+    }
+   ]
+  },
+  "Vindicta": {
+   "baseline": {
+    "train_n": 47868,
+    "test_n": 45298,
+    "mf_pick": "Flight",
+    "mf_consensus": "Flight",
+    "mf_changed": false,
+    "u12_pick": [
+     "Crow Familiar",
+     "Stake"
+    ],
+    "u12_consensus": [
+     "Crow Familiar",
+     "Stake"
+    ],
+    "u12_changed": false
+   },
+   "matchup": {
+    "tests": 58,
+    "paired": 58,
+    "fired": 1,
+    "fired_test_positive": 0,
+    "fired_test_lb90_positive": 0,
+    "fired_mean_test_diff_pp": -5.455639687049501,
+    "calibration_slope": 0.6178311852879044,
+    "raw_test_sd_pp": 3.4240446952607853
+   },
+   "fired": [
+    {
+     "enemy": "Haze",
+     "kind": "u12",
+     "key": [
+      2048438176,
+      1796564033
+     ],
+     "train_shrunk": 0.030242096997309884,
+     "train_raw": 0.05662710740600019,
+     "train_lb": 0.019507621688237352,
+     "fired": true,
+     "train_n": 443,
+     "test_raw": -0.054556396870495016,
+     "test_se": 0.028886730617367472,
+     "test_n": 413,
+     "label": "Crow Familiar > Flight"
+    }
+   ],
+   "top_train": [
+    {
+     "enemy": "Haze",
+     "kind": "u12",
+     "key": [
+      2048438176,
+      1796564033
+     ],
+     "train_shrunk": 0.030242096997309884,
+     "train_raw": 0.05662710740600019,
+     "train_lb": 0.019507621688237352,
+     "fired": true,
+     "train_n": 443,
+     "test_raw": -0.054556396870495016,
+     "test_se": 0.028886730617367472,
+     "test_n": 413,
+     "label": "Crow Familiar > Flight"
+    },
+    {
+     "enemy": "Warden",
+     "kind": "mf",
+     "key": 537527508,
+     "train_shrunk": 0.026543545104037593,
+     "train_raw": 0.06349266374224771,
+     "train_lb": 0.014639770739732938,
+     "fired": false,
+     "train_n": 601,
+     "test_raw": -0.005847587136716792,
+     "test_se": 0.021271009176436036,
+     "test_n": 907,
+     "label": "Stake"
+    },
+    {
+     "enemy": "Pocket",
+     "kind": "mf",
+     "key": 537527508,
+     "train_shrunk": 0.0257828307232663,
+     "train_raw": 0.06379987555417288,
+     "train_lb": 0.014617037572743638,
+     "fired": false,
+     "train_n": 559,
+     "test_raw": 0.04801862459384321,
+     "test_se": 0.026266934352979547,
+     "test_n": 558,
+     "label": "Stake"
+    },
+    {
+     "enemy": "Yamato",
+     "kind": "mf",
+     "key": 537527508,
+     "train_shrunk": 0.024857616085787605,
+     "train_raw": 0.05853087503658183,
+     "train_lb": 0.013570950718009423,
+     "fired": false,
+     "train_n": 536,
+     "test_raw": -0.01936237451780287,
+     "test_se": 0.025638219749234747,
+     "test_n": 581,
+     "label": "Stake"
+    },
+    {
+     "enemy": "Victor",
+     "kind": "mf",
+     "key": 537527508,
+     "train_shrunk": 0.024115520726793026,
+     "train_raw": 0.05506774045842655,
+     "train_lb": 0.012837842655195131,
+     "fired": false,
+     "train_n": 542,
+     "test_raw": 0.09572224017027425,
+     "test_se": 0.026854544337235137,
+     "test_n": 521,
+     "label": "Stake"
+    }
+   ]
+  },
+  "Haze": {
+   "baseline": {
+    "train_n": 74469,
+    "test_n": 70347,
+    "mf_pick": "Sleep Dagger",
+    "mf_consensus": "Sleep Dagger",
+    "mf_changed": false,
+    "u12_pick": [
+     "Fixation",
+     "Sleep Dagger"
+    ],
+    "u12_consensus": [
+     "Fixation",
+     "Sleep Dagger"
+    ],
+    "u12_changed": false
+   },
+   "matchup": {
+    "tests": 55,
+    "paired": 55,
+    "fired": 0,
+    "fired_test_positive": 0,
+    "fired_test_lb90_positive": 0,
+    "fired_mean_test_diff_pp": null,
+    "calibration_slope": 0.8587962031040812,
+    "raw_test_sd_pp": 3.6180431088958076
+   },
+   "fired": [],
+   "top_train": [
+    {
+     "enemy": "Drifter",
+     "kind": "mf",
+     "key": 1080948381,
+     "train_shrunk": -0.005180722795127701,
+     "train_raw": 0.009028640138199373,
+     "train_lb": -0.019522256396374067,
+     "fired": false,
+     "train_n": 2122,
+     "test_raw": -0.03986247659176034,
+     "test_se": 0.013890757501422815,
+     "test_n": 2225,
+     "label": "Fixation"
+    },
+    {
+     "enemy": "Sinclair",
+     "kind": "mf",
+     "key": 1080948381,
+     "train_shrunk": -0.009066802697590122,
+     "train_raw": 0.020765241217340247,
+     "train_lb": -0.020454018468987648,
+     "fired": false,
+     "train_n": 660,
+     "test_raw": -0.011104998566153101,
+     "test_se": 0.02413234081526025,
+     "test_n": 709,
+     "label": "Fixation"
+    },
+    {
+     "enemy": "Holliday",
+     "kind": "mf",
+     "key": 1080948381,
+     "train_shrunk": -0.007796986816454258,
+     "train_raw": 0.012851115129596136,
+     "train_lb": -0.020933313045476975,
+     "fired": false,
+     "train_n": 1106,
+     "test_raw": 0.009129617735911921,
+     "test_se": 0.01845982689058528,
+     "test_n": 1215,
+     "label": "Fixation"
+    },
+    {
+     "enemy": "McGinnis",
+     "kind": "mf",
+     "key": 1080948381,
+     "train_shrunk": -0.009431404722654755,
+     "train_raw": 0.01898394665999703,
+     "train_lb": -0.021074423426870346,
+     "fired": false,
+     "train_n": 676,
+     "test_raw": -0.014256277879673096,
+     "test_se": 0.02483704771266432,
+     "test_n": 701,
+     "label": "Fixation"
+    },
+    {
+     "enemy": "Paige",
+     "kind": "mf",
+     "key": 1080948381,
+     "train_shrunk": -0.00859778378845755,
+     "train_raw": 0.008506495647822743,
+     "train_lb": -0.02180877412604583,
+     "fired": false,
+     "train_n": 1233,
+     "test_raw": 0.011807237948093685,
+     "test_se": 0.0179591794869056,
+     "test_n": 1353,
+     "label": "Fixation"
+    }
+   ]
+  },
+  "Mina": {
+   "baseline": {
+    "train_n": 61685,
+    "test_n": 55718,
+    "mf_pick": "Rake",
+    "mf_consensus": "Rake",
+    "mf_changed": false,
+    "u12_pick": [
+     "Love Bites",
+     "Rake"
+    ],
+    "u12_consensus": [
+     "Love Bites",
+     "Rake"
+    ],
+    "u12_changed": false
+   },
+   "matchup": {
+    "tests": 7,
+    "paired": 7,
+    "fired": 0,
+    "fired_test_positive": 0,
+    "fired_test_lb90_positive": 0,
+    "fired_mean_test_diff_pp": null,
+    "calibration_slope": -4.198733190733645,
+    "raw_test_sd_pp": 4.450823082996725
+   },
+   "fired": [],
+   "top_train": [
+    {
+     "enemy": "Venator",
+     "kind": "mf",
+     "key": 1233782561,
+     "train_shrunk": -0.003921563426214371,
+     "train_raw": 0.03341205278008902,
+     "train_lb": -0.01597372874755893,
+     "fired": false,
+     "train_n": 448,
+     "test_raw": -0.05304652127042042,
+     "test_se": 0.026400131047920758,
+     "test_n": 389,
+     "label": "Love Bites"
+    },
+    {
+     "enemy": "Seven",
+     "kind": "mf",
+     "key": 1233782561,
+     "train_shrunk": -0.0073130450988018215,
+     "train_raw": 0.020474871196655975,
+     "train_lb": -0.018562820304195156,
+     "fired": false,
+     "train_n": 405,
+     "test_raw": -0.07642076629418398,
+     "test_se": 0.025665889012738127,
+     "test_n": 378,
+     "label": "Love Bites"
+    },
+    {
+     "enemy": "Haze",
+     "kind": "mf",
+     "key": 1233782561,
+     "train_shrunk": -0.011911575460817156,
+     "train_raw": -0.003975591520150146,
+     "train_lb": -0.02331968985346207,
+     "fired": false,
+     "train_n": 418,
+     "test_raw": -0.03212494388858589,
+     "test_se": 0.024015609872437844,
+     "test_n": 456,
+     "label": "Love Bites"
+    },
+    {
+     "enemy": "Bebop",
+     "kind": "mf",
+     "key": 1233782561,
+     "train_shrunk": -0.012393811784227935,
+     "train_raw": -0.007067071648497958,
+     "train_lb": -0.024647661637937954,
+     "fired": false,
+     "train_n": 488,
+     "test_raw": -0.06011593858816083,
+     "test_se": 0.02545742559361677,
+     "test_n": 416,
+     "label": "Love Bites"
+    },
+    {
+     "enemy": "Drifter",
+     "kind": "mf",
+     "key": 1233782561,
+     "train_shrunk": -0.014423465295795999,
+     "train_raw": -0.016328546780208175,
+     "train_lb": -0.026191719981775788,
+     "fired": false,
+     "train_n": 424,
+     "test_raw": -0.016134970103969637,
+     "test_se": 0.024715833753271483,
+     "test_n": 444,
+     "label": "Love Bites"
+    }
+   ]
+  },
+  "Wraith": {
+   "baseline": {
+    "train_n": 46404,
+    "test_n": 38660,
+    "mf_pick": "Full Auto",
+    "mf_consensus": "Full Auto",
+    "mf_changed": false,
+    "u12_pick": [
+     "Card Trick",
+     "Full Auto"
+    ],
+    "u12_consensus": [
+     "Card Trick",
+     "Full Auto"
+    ],
+    "u12_changed": false
+   },
+   "matchup": {
+    "tests": 42,
+    "paired": 42,
+    "fired": 0,
+    "fired_test_positive": 0,
+    "fired_test_lb90_positive": 0,
+    "fired_mean_test_diff_pp": null,
+    "calibration_slope": -1.0965742642878331,
+    "raw_test_sd_pp": 3.703638762712109
+   },
+   "fired": [],
+   "top_train": [
+    {
+     "enemy": "Graves",
+     "kind": "mf",
+     "key": 1999680326,
+     "train_shrunk": 0.013386042477786032,
+     "train_raw": 0.04646061955129982,
+     "train_lb": 0.00032085866719171706,
+     "fired": false,
+     "train_n": 1291,
+     "test_raw": -0.020005095946385,
+     "test_se": 0.01936561948194253,
+     "test_n": 1092,
+     "label": "Card Trick"
+    },
+    {
+     "enemy": "Sinclair",
+     "kind": "mf",
+     "key": 1999680326,
+     "train_shrunk": 0.003476594517074298,
+     "train_raw": 0.03828089718500677,
+     "train_lb": -0.006486932154640863,
+     "fired": false,
+     "train_n": 455,
+     "test_raw": -0.01806866937708418,
+     "test_se": 0.030818343691076184,
+     "test_n": 451,
+     "label": "Card Trick"
+    },
+    {
+     "enemy": "Shiv",
+     "kind": "mf",
+     "key": 1999680326,
+     "train_shrunk": 0.006730584487446165,
+     "train_raw": 0.027737258354561256,
+     "train_lb": -0.00673022689471258,
+     "fired": false,
+     "train_n": 1187,
+     "test_raw": -0.01752264393773828,
+     "test_se": 0.01935250835738995,
+     "test_n": 1113,
+     "label": "Card Trick"
+    },
+    {
+     "enemy": "Rat King",
+     "kind": "mf",
+     "key": 1999680326,
+     "train_shrunk": 0.005999655527883251,
+     "train_raw": 0.02625641226583597,
+     "train_lb": -0.0067484945741484205,
+     "fired": false,
+     "train_n": 1147,
+     "test_raw": -0.01099564045180551,
+     "test_se": 0.019359905840409693,
+     "test_n": 1082,
+     "label": "Card Trick"
+    },
+    {
+     "enemy": "Solomon",
+     "kind": "mf",
+     "key": 1999680326,
+     "train_shrunk": 0.003182267508386569,
+     "train_raw": 0.039887209187434935,
+     "train_lb": -0.0069876179376573725,
+     "fired": false,
+     "train_n": 443,
+     "test_raw": -0.09966436695879177,
+     "test_se": 0.03359385503338033,
+     "test_n": 372,
+     "label": "Card Trick"
+    }
+   ]
+  }
+ }
+}

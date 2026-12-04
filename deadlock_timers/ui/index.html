@@ -1,0 +1,1029 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deadlock Timers</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<style>
+  /* Deadlock's own UI fonts, served from the local game install (never copied). Fallbacks keep it usable. */
+  @font-face { font-family: "DL Reaver"; src: url(/fonts/reaver-semibold.otf); font-weight: 600; }
+  @font-face { font-family: "DL Reaver"; src: url(/fonts/reaver-bold.otf); font-weight: 700; }
+  @font-face { font-family: "DL Radiance"; src: url(/fonts/radiance-regular.otf); font-weight: 400; }
+  @font-face { font-family: "DL Radiance"; src: url(/fonts/radiance-semibold.otf); font-weight: 600; }
+  @font-face { font-family: "DL Pulp"; src: url(/fonts/valvepulp-bold.ttf); font-weight: 700; }
+  /* Palette = Deadlock's base styles (citadel_base_styles: offWhite, offBlack, deadlockGreen, soulColor)
+     + our attention colours. Tokens mirror hud_render.CARD / DESIGN.md. */
+  :root {
+    --bg: #0B0D09; --panel: #12150F; --panel-2: #191D15; --line: rgba(255,239,215,.08);
+    --text: #FFEFD7; --muted: #A9A190; --faint: #6A6457;
+    --brand: #69E799; --brand-ink: #0B1A10;
+    --accent: #F2B544; --accent-tint: rgba(242,181,68,.13); --now: #70F8C1; --now-tint: rgba(112,248,193,.10);
+    --problem: #EE5945; --problem-tint: rgba(238,89,69,.13);
+    --r: 10px; --r-sm: 7px;
+    --font: "DL Radiance", "Bahnschrift", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    --display: "DL Reaver", "Bahnschrift", serif;
+    --digits: "DL Pulp", "Bahnschrift", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.45 var(--font);
+               -webkit-font-smoothing: antialiased; user-select: none; }
+  ::selection { background: var(--accent-tint); }
+  .num { font-variant-numeric: tabular-nums; }
+  h1, h2, .brand b, nav button, .btn { font-family: var(--display); }
+  .deco { display: flex; align-items: center; gap: 10px; color: var(--faint); margin: 26px 0 12px; }
+  .deco::before, .deco::after { content: ""; height: 1px; flex: 1; background: linear-gradient(90deg, transparent, var(--line)); }
+  .deco::after { background: linear-gradient(90deg, var(--line), transparent); }
+  .deco i { width: 6px; height: 6px; transform: rotate(45deg); border: 1px solid var(--faint); }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .shell { display: grid; grid-template-columns: 232px 1fr; height: 100vh; }
+  aside { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column;
+          padding: 20px 14px; gap: 4px; }
+  .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 20px; }
+  .brand img { width: 34px; height: 34px; flex: none; }
+  .brand b { font-weight: 700; font-size: 15px; letter-spacing: .14em; text-transform: uppercase; line-height: 1.15; }
+  .brand b small { display: block; font-size: 10px; letter-spacing: .32em; color: var(--muted); font-weight: 600; }
+  .clockbox { margin: 0 8px 18px; padding: 14px 14px 12px; background: var(--panel-2); border: 1px solid var(--line);
+              border-radius: var(--r); }
+  .clockbox .t { font: 700 38px/1 var(--digits); letter-spacing: .02em; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; padding: 3px 10px 3px 8px; border-radius: 99px;
+          background: rgba(255,255,255,.06); color: var(--muted); font-size: 12px; margin-top: 10px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); flex: none; }
+  nav button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 0;
+               background: none; border-radius: var(--r-sm); color: var(--muted); cursor: pointer; text-align: left;
+               text-transform: uppercase; letter-spacing: .12em; font-size: 12px; font-weight: 600; }
+  nav button:hover { background: rgba(255,255,255,.04); color: var(--text); }
+  nav button[aria-current="page"] { background: rgba(105,231,153,.09); color: var(--text); }
+  nav button[aria-current="page"] svg { color: var(--brand); }
+  nav button .badge[hidden] { display: none; }
+  nav button .badge { margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+                      background: var(--problem); color: #1a0f0b; font-size: 11px; font-weight: 600;
+                      display: grid; place-items: center; }
+  aside .spacer { flex: 1; }
+  .update { margin: 0 8px 10px; padding: 12px 14px; border-radius: var(--r); background: var(--now-tint);
+            border: 1px solid rgba(123,216,143,.25); }
+  .update b { display: block; color: var(--now); font-weight: 600; }
+  .update small { color: var(--muted); display: block; margin: 2px 0 10px; }
+  .update[hidden] { display: none; }
+  .quit { color: var(--faint) !important; }
+
+  main { overflow: auto; padding: 28px 34px 40px; }
+  h1 { font-size: 26px; font-weight: 700; margin: 0 0 6px; text-transform: uppercase; letter-spacing: .1em; }
+  .sub { color: var(--muted); margin: 0 0 22px; max-width: 62ch; }
+  h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .16em; color: var(--muted);
+       margin: 26px 0 12px; }
+  .grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 22px; align-items: start; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; }
+  .card h2:first-child { margin-top: 0; }
+
+  label.field { display: block; margin-bottom: 14px; }
+  label.field > span { display: block; color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+  input[type=text] { width: 100%; padding: 9px 12px; background: var(--panel-2); border: 1px solid var(--line);
+                     border-radius: var(--r-sm); outline: none; }
+  input[type=text]:focus { border-color: rgba(242,181,68,.55); }
+  input[type=text]::placeholder { color: var(--faint); }
+  .enemies { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .seg { display: inline-flex; padding: 3px; background: var(--panel-2); border: 1px solid var(--line);
+         border-radius: 10px; gap: 2px; }
+  .seg button { border: 0; background: none; padding: 7px 14px; border-radius: 7px; color: var(--muted);
+                cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+  .seg button[aria-pressed="true"] { background: rgba(255,239,215,.1); color: var(--text); box-shadow: inset 0 0 0 1px rgba(255,239,215,.12); }
+  .lane-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .row-actions { display: flex; gap: 8px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+  .btn { white-space: nowrap; }
+  .btn { border: 1px solid var(--line); background: var(--panel-2); padding: 9px 16px; border-radius: var(--r-sm);
+         cursor: pointer; text-transform: uppercase; letter-spacing: .1em; font-size: 12px; font-weight: 600; }
+  .btn:hover { border-color: rgba(255,255,255,.16); }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); font-weight: 700; }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .btn.danger { color: var(--problem); }
+  .hint { color: var(--faint); font-size: 12px; }
+  .err { color: var(--problem); font-size: 12px; min-height: 16px; }
+
+  .list { display: flex; flex-direction: column; }
+  .item { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 10px; padding: 8px 10px;
+          border-radius: var(--r-sm); }
+  .item + .item { margin-top: 1px; }
+  .item.warn { background: var(--accent-tint); }
+  .item .t { font: 700 15px var(--digits); letter-spacing: .02em; }
+  .item.warn .t { color: var(--accent); } .item.now .t { color: var(--now); }
+  .item.dim { color: var(--muted); } .item.dim .t { color: var(--muted); font-weight: 400; }
+  .item img.gi { object-fit: contain; } .item.dim img.gi { filter: grayscale(.85); opacity: .55; }
+  .item svg { color: var(--muted); } .item.warn svg { color: var(--accent); } .item.now svg { color: var(--now); }
+  .item.dim svg { color: var(--faint); }
+  .q { color: var(--faint); font-size: 12px; margin-left: 3px; }
+
+  .stops .stop { display: grid; grid-template-columns: 24px 1fr auto; gap: 10px; align-items: center; padding: 6px 0; }
+  .num-badge { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px;
+               border: 1.5px solid var(--faint); color: var(--muted); }
+  .num-badge.first { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); font-weight: 700; }
+  .meta { color: var(--faint); font-size: 12px; }
+  .move { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: var(--r-sm);
+          background: rgba(105,231,153,.1); color: var(--brand); font-weight: 600; margin-bottom: 12px; }
+  .move::before { content: ""; width: 8px; height: 8px; transform: rotate(45deg); background: var(--brand); flex: none; }
+  .bsec { margin: 12px 0 4px; font: 600 11px var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .bline { margin: 3px 0; display: flex; gap: 8px; }
+  .conf { font-size: 10px; padding: 1px 6px; border-radius: 99px; background: rgba(255,239,215,.07); color: var(--muted); flex: none; height: 16px; }
+  .conf.H { color: var(--now); } .conf.L { color: var(--faint); }
+
+  .wr { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 12px; }
+  .wr b { font: 700 22px var(--digits); margin-right: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 12px; }
+  .chip { display: inline-flex; gap: 8px; padding: 5px 11px; border-radius: 99px; background: rgba(255,255,255,.06);
+          font-size: 13px; }
+  .chip .d { font-weight: 600; } .chip.good .d { color: var(--now); } .chip.bad .d { color: var(--problem); }
+
+  .banner { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-radius: 10px;
+            background: var(--problem-tint); color: var(--problem); margin-bottom: 8px; }
+  .banner.ok { background: var(--now-tint); color: var(--now); }
+
+  .toggle { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; padding: 12px 0;
+            border-bottom: 1px solid var(--line); }
+  .toggle:last-child { border-bottom: 0; }
+  .toggle small { display: block; color: var(--muted); }
+  .switch { position: relative; width: 40px; height: 22px; border-radius: 11px; background: #2a3039; border: 0;
+            cursor: pointer; transition: background .18s ease-out; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%;
+                   background: #cfd5dc; transition: transform .18s cubic-bezier(.2,.8,.2,1); }
+  .switch[aria-checked="true"] { background: var(--brand); }
+  .switch[aria-checked="true"]::after { transform: translateX(18px); background: var(--brand-ink); }
+  .switch:disabled { opacity: .35; cursor: default; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 8px 10px;
+       border-bottom: 1px solid var(--line); }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  kbd { font: 12px var(--font); padding: 2px 7px; border-radius: 6px; background: var(--panel-2);
+        border: 1px solid var(--line); border-bottom-width: 2px; margin-right: 4px; white-space: nowrap; }
+  .tag { font-size: 11px; padding: 2px 8px; border-radius: 99px; }
+  .tag.ok { color: var(--now); background: var(--now-tint); }
+  .tag.taken, .tag.skipped { color: var(--problem); background: var(--problem-tint); }
+  .log td { font-size: 12px; color: var(--muted); } .log td:first-child { white-space: nowrap; }
+  select { padding: 8px 10px; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r-sm); }
+  .empty { color: var(--faint); padding: 10px 0; }
+  /* first-run walkthrough: a sheet over the app, 4 short steps, shown until dismissed (config.onboarded) */
+  .intro[hidden] { display: none; }
+  .intro { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 24px;
+           background: rgba(6,7,5,.72); backdrop-filter: blur(3px); }
+  .sheet { width: min(720px, 100%); max-height: calc(100vh - 48px); overflow: auto; background: var(--panel);
+           border: 1px solid var(--line); border-radius: 14px; padding: 26px 30px 22px;
+           box-shadow: 0 24px 60px rgba(0,0,0,.55); animation: in .22s cubic-bezier(.2,.8,.2,1); }
+  .sheet .steps { display: flex; gap: 6px; align-items: center; margin-bottom: 16px; color: var(--faint);
+                  font: 600 11px var(--display); letter-spacing: .16em; text-transform: uppercase; }
+  .sheet .steps i { width: 22px; height: 3px; border-radius: 2px; background: var(--line); }
+  .sheet .steps i.on { background: var(--brand); }
+  .sheet .steps span { margin-left: auto; }
+  .sheet h1 { font-size: 22px; margin-bottom: 4px; }
+  .sheet .sub { margin-bottom: 16px; }
+  .sheet .foot { display: flex; align-items: center; gap: 8px; margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .sheet .foot .grow { flex: 1; }
+  .linkbtn { border: 0; background: none; color: var(--faint); cursor: pointer; padding: 6px 4px; font-size: 12px; }
+  .linkbtn:hover { color: var(--muted); }
+  .checks { display: flex; flex-direction: column; gap: 6px; }
+  .check { display: grid; grid-template-columns: 18px 1fr; gap: 10px; align-items: start; padding: 10px 12px;
+           border-radius: var(--r-sm); background: var(--panel-2); }
+  .check .dot { margin-top: 6px; width: 8px; height: 8px; }
+  .check.ok .dot { background: var(--now); } .check.bad .dot { background: var(--problem); } .check.unk .dot { background: var(--accent); }
+  .check.bad b { color: var(--problem); }
+  .check small { display: block; color: var(--muted); }
+  .numpad { display: grid; grid-template-columns: repeat(3, 92px); gap: 6px; }
+  .numpad .k { height: 58px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line);
+               border-bottom-width: 3px; padding: 6px 8px; display: flex; flex-direction: column; justify-content: space-between; }
+  .numpad .k b { font: 700 15px var(--digits); color: var(--muted); }
+  .numpad .k span { font-size: 11.5px; line-height: 1.2; color: var(--muted); }
+  .numpad .k.mark { border-color: rgba(105,231,153,.35); background: rgba(105,231,153,.07); }
+  .numpad .k.mark b { color: var(--brand); } .numpad .k.mark span { color: var(--text); }
+  .numpad .k.zero { grid-column: span 2; }
+  .numpad .k.off { opacity: .45; }
+  .twocol { display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: start; }
+  .mini { width: 236px; background: #0E110B; border: 1px solid var(--line); border-radius: 12px; padding: 12px 12px 8px; }
+  .mini .t { font: 700 24px/1 var(--digits); }
+  .mini .item { padding: 5px 6px; font-size: 13px; }
+  .mini .item .t { font-size: 13px; }
+  .facts { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .facts li { display: grid; grid-template-columns: 12px 1fr; gap: 10px; }
+  .facts li::before { content: ""; width: 6px; height: 6px; margin-top: 7px; transform: rotate(45deg); border: 1px solid var(--faint); }
+  .facts b { font-weight: 600; }
+  .page { display: none; } .page.on { display: block; animation: in .2s cubic-bezier(.2,.8,.2,1); }
+  @keyframes in { from { opacity: 0; transform: translateY(4px); } }
+  @media (prefers-reduced-motion: reduce) { .page.on { animation: none; } .switch, .switch::after { transition: none; } }
+  /* crosshair page */
+  .xh-top { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+  .xh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+  .xh-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden;
+             display: flex; flex-direction: column; }
+  .xh-card[aria-current="true"] { border-color: rgba(105,231,153,.55); }
+  .xh-card canvas, .xh-big { display: block; width: 100%; background: #15181c; }
+  .xh-card canvas { height: 112px; }
+  .xh-card .body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .xh-card b { font: 600 13px var(--display); letter-spacing: .04em; }
+  .xh-card small { color: var(--muted); font-size: 12px; line-height: 1.35; flex: 1; }
+  .xh-card .row-actions { margin-top: 8px; }
+  .xh-card .btn { padding: 6px 11px; font-size: 11px; }
+  .xh-ed { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(300px, 1fr); gap: 22px; align-items: start; }
+  .xh-big { height: 260px; border-radius: var(--r-sm); border: 1px solid var(--line); }
+  .xh-s { display: grid; grid-template-columns: 1fr 132px 40px; gap: 10px; align-items: center; padding: 4px 0; font-size: 13px; }
+  .xh-s input[type=range] { accent-color: var(--brand); width: 100%; }
+  .xh-s .num { text-align: right; color: var(--muted); }
+  .xh-s input[type=color] { width: 40px; height: 24px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; }
+  .xh-code { display: flex; gap: 8px; }
+  .xh-code input { font-size: 12px; color: var(--muted); user-select: text; }
+  .xh-steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .xh-steps li { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: start; }
+  .rv-f { padding: 10px 0; border-top: 1px solid var(--line); } .rv-f:first-child { border-top: 0; padding-top: 0; }
+  .rv-f b { display: block; } .rv-f ul { margin: 4px 0 0 18px; padding: 0; color: var(--muted); font-size: 13px; }
+  .rv-f .fix { margin-top: 4px; font-size: 13px; } .rv-f .fix::before { content: "Next game: "; color: var(--brand); }
+  .rv-cost { font: 12px var(--digits); color: var(--accent); margin-left: 6px; }
+  .rv-bars text { fill: var(--muted); font: 11px var(--digits); }
+  .rv-tbl td, .rv-tbl th { padding: 3px 6px; text-align: right; } .rv-tbl td:first-child, .rv-tbl th:first-child { text-align: left; }
+  .rv-tbl td:last-child, .rv-tbl th:last-child { text-align: left; }
+  ::-webkit-scrollbar { width: 10px; } ::-webkit-scrollbar-thumb { background: #262c35; border-radius: 5px;
+  border: 3px solid var(--bg); } ::-webkit-scrollbar-track { background: transparent; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-mid" viewBox="0 0 16 16"><path d="M8 2 14 8 8 14 2 8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-urn" viewBox="0 0 16 16"><path d="M5 3h6M3.5 9.5a4.5 4.2 0 0 0 9 0c0-2-1.6-3.6-4.5-3.6S3.5 7.5 3.5 9.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-powerup" viewBox="0 0 16 16"><path d="M3 9.5 8 5l5 4.5M3 13.5 8 9l5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-rift" viewBox="0 0 16 16"><path d="M8 2.2 13.2 5.1v5.8L8 13.8 2.8 10.9V5.1Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <!-- fallbacks only (the game's own art is used when the install can be read): the game's Haunt icon = triangle
+         + 0/1/2 bars, its Sinner's Sacrifice icon = rounded square with a ring -->
+    <symbol id="i-small" viewBox="0 0 16 16"><path d="M8 4.5 12.4 12H3.6Z" fill="currentColor"/></symbol>
+    <symbol id="i-medium" viewBox="0 0 16 16"><path d="M8 2.5 12.4 10H3.6Z" fill="currentColor"/><rect x="3.6" y="11.3" width="8.8" height="2.2" rx=".5" fill="currentColor"/></symbol>
+    <symbol id="i-large" viewBox="0 0 16 16"><path d="M8 .8 12.4 8.3H3.6Z" fill="currentColor"/><rect x="3.6" y="9.6" width="8.8" height="2.2" rx=".5" fill="currentColor"/><rect x="3.6" y="13.1" width="8.8" height="2.2" rx=".5" fill="currentColor"/></symbol>
+    <symbol id="i-sinner" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M5.6 2.7h4.8a2 2 0 0 1 2 2v6.6a2 2 0 0 1-2 2H5.6a2 2 0 0 1-2-2V4.7a2 2 0 0 1 2-2ZM8 5.3a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 1 0 0-5.4Z" fill="currentColor"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/></symbol>
+    <symbol id="i-boxes" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M2.5 7h11" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-book" viewBox="0 0 16 16"><rect x="3" y="2" width="10" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 2v12" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="n-match" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 5.5V9l2.5 1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="n-sound" viewBox="0 0 18 18"><path d="M3 7h3l4-3v10l-4-3H3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M13 6.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="n-keys" viewBox="0 0 18 18"><rect x="2" y="5" width="14" height="8.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 9.2h1M8.5 9.2h1M12 9.2h1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="n-settings" viewBox="0 0 18 18"><path d="M3 5h8M14 5h1M3 13h1M7 13h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12.5" cy="5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="5.5" cy="13" r="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="n-cross" viewBox="0 0 18 18"><circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 1.5v4M9 12.5v4M1.5 9h4M12.5 9h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="n-health" viewBox="0 0 18 18"><path d="M2 9.5h3.2l1.8-4 3.2 8 1.8-4H16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="n-review" viewBox="0 0 18 18"><path d="M3 15V9M7.5 15V5M12 15v-4M16 15H2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="intro" id="intro" hidden role="dialog" aria-modal="true" aria-labelledby="intro-h">
+  <div class="sheet">
+    <div class="steps" id="intro-steps"></div>
+    <div id="intro-body"></div>
+    <div class="foot">
+      <button class="linkbtn" id="intro-skip">Skip intro</button><span class="grow"></span>
+      <button class="btn" id="intro-back">Back</button><button class="btn primary" id="intro-next">Next</button>
+    </div>
+  </div>
+</div>
+
+<div class="shell">
+  <aside>
+    <div class="brand">
+      <img src="/logo.svg" alt="">
+      <b>Deadlock<small>TIMERS</small></b>
+    </div>
+    <div class="clockbox">
+      <div class="t num" id="clock">–:––</div>
+      <div class="pill"><span class="dot" id="srcdot"></span><span id="src">Starting…</span></div>
+    </div>
+    <nav id="nav">
+      <button data-page="match" aria-current="page"><svg width="18" height="18"><use href="#n-match"/></svg>Match</button>
+      <button data-page="sound"><svg width="18" height="18"><use href="#n-sound"/></svg>Sound</button>
+      <button data-page="keys"><svg width="18" height="18"><use href="#n-keys"/></svg>Hotkeys<span class="badge" id="kbadge" hidden></span></button>
+      <button data-page="crosshair"><svg width="18" height="18"><use href="#n-cross"/></svg>Crosshair</button>
+      <button data-page="review"><svg width="18" height="18"><use href="#n-review"/></svg>Review</button>
+      <button data-page="settings"><svg width="18" height="18"><use href="#n-settings"/></svg>Settings</button>
+      <button data-page="health"><svg width="18" height="18"><use href="#n-health"/></svg>Health<span class="badge" id="hbadge" hidden></span></button>
+    </nav>
+    <div class="spacer"></div>
+    <div class="update" id="update" hidden><b>Update ready</b><small id="update-v">Applies on next start.</small>
+      <button class="btn" id="restart">Restart now</button></div>
+    <nav><button class="quit" id="quit">Quit overlay</button></nav>
+  </aside>
+
+  <main>
+    <!-- MATCH -->
+    <section class="page on" id="p-match">
+      <h1>Match</h1>
+      <p class="sub">Everything here fills in by itself once a match starts: your hero, team, lane, enemies, souls and items are read from the screen, and a lane swap is picked up automatically. Change anything by hand and your choice wins until the next match.</p>
+      <div class="grid">
+        <div class="card">
+          <h2>Setup</h2>
+          <p class="hint" id="autodet" style="margin:-4px 0 14px;color:var(--brand)"></p>
+          <label class="field"><span>Your hero</span><input type="text" id="hero" list="heroes" placeholder="Start typing…" autocomplete="off"></label>
+          <label class="field"><span>Your team</span>
+            <div class="seg" id="team"><button data-v="0">Hidden King</button><button data-v="1">Archmother</button></div></label>
+          <label class="field"><span>Your lane</span><div class="seg" id="lane"></div></label>
+          <label class="field"><span>Enemy laners</span>
+            <div class="enemies"><input type="text" list="heroes" class="enemy" placeholder="Enemy 1"><input type="text" list="heroes" class="enemy" placeholder="Enemy 2"><input type="text" list="heroes" class="enemy" placeholder="Enemy 3"></div></label>
+          <label class="field"><span>Match time now <span class="hint">— only if the HUD clock isn't read automatically</span></span><input type="text" id="mtime" placeholder="m:ss" style="width:110px"></label>
+          <div class="err" id="setup-err"></div>
+          <div class="row-actions"><button class="btn primary" id="apply">Apply</button><span class="hint" id="applied"></span></div>
+          <datalist id="heroes"></datalist>
+        </div>
+        <div>
+          <div class="card">
+            <h2>Timers</h2>
+            <div class="list" id="items"><div class="empty">Waiting for the match clock.</div></div>
+            <div class="row-actions" style="margin-top:14px">
+              <button class="btn" data-act="undo">Undo</button>
+              <button class="btn" data-act="hide">Hide overlay</button>
+              <button class="btn danger" id="newmatch">New match</button>
+            </div>
+          </div>
+          <div class="card" style="margin-top:22px">
+            <h2>Matchup</h2>
+            <div id="intel"><div class="empty">Set your hero and enemy laners.</div></div>
+          </div>
+          <div class="card" style="margin-top:22px">
+            <h2>Game plan</h2>
+            <div id="move"></div>
+            <div id="brief"><div class="empty">Builds itself once your hero, lane and laners are known.</div></div>
+          </div>
+          <div class="card" style="margin-top:22px">
+            <h2>Highest win-rate builds</h2>
+            <div id="best"><div class="empty">Appears once your hero is known.</div></div>
+          </div>
+          <div class="card" style="margin-top:22px">
+            <h2>Ability order</h2>
+            <div id="abil"><div class="empty">Appears once your hero is known.</div></div>
+          </div>
+          <div class="card" style="margin-top:22px">
+            <h2>Build &amp; spikes</h2>
+            <div id="build"><div class="empty">Appears once your hero, souls and items are detected.</div></div>
+          </div>
+          <div class="card" style="margin-top:22px">
+            <h2>Enemy team</h2>
+            <div id="enemyteam"><div class="empty">Appears once the enemy team is detected.</div></div>
+          </div>
+          <div class="card" style="margin-top:22px">
+            <h2>Box route</h2>
+            <div class="stops" id="route"><div class="empty">Set your lane to plan a route.</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SOUND -->
+    <section class="page" id="p-sound">
+      <h1>Sound</h1>
+      <p class="sub">Each callout is a soft sound effect with a matching glow on the card, so your eyes go straight to what it means. Switch off anything you don't want.</p>
+      <div class="card" style="max-width:640px">
+        <div class="toggle"><div>Cue volume<small>Soft by default so game audio comes first. 0 = silent (visual pulse only).</small></div>
+          <div style="display:flex;align-items:center;gap:10px"><input type="range" id="vol" min="0" max="100" step="5" style="accent-color:var(--brand);width:140px"><span class="num" id="vol-v" style="width:38px;text-align:right"></span></div></div>
+        <div class="toggle"><div>Narrator<small>Also speak the callout after the sound. Off by default.</small></div><button class="switch" id="voice" role="switch" aria-checked="false"></button></div>
+        <h2>Which events call out</h2>
+        <div id="rules"></div>
+      </div>
+    </section>
+
+    <!-- HOTKEYS -->
+    <section class="page" id="p-keys">
+      <h1>Hotkeys</h1>
+      <p class="sub">In-fight keys live on the numpad and work only while Deadlock has focus, even while crouching. Keys that would swallow a character on your keyboard layout (AltGr) are skipped automatically.</p>
+      <div id="orphans"></div>
+      <div class="card"><table><thead><tr><th>Action</th><th>Keys</th><th></th></tr></thead><tbody id="keys"></tbody></table></div>
+      <p class="hint" style="margin-top:14px">Rebind in <kbd>%LOCALAPPDATA%\deadlock-timers\config.json</kbd> → <kbd>"hotkeys": {"f13": "box:took"}</kbd>, then restart the overlay.</p>
+    </section>
+
+    <!-- CROSSHAIR -->
+    <section class="page" id="p-crosshair">
+      <h1>Crosshair</h1>
+      <p class="sub">Crosshairs inspired by CS2 favourites, as Deadlock share codes. You paste the code into the game, so it is still Deadlock's own crosshair: the ammo counter and the reload ring keep working, and nothing is drawn over the game.</p>
+      <div class="xh-top">
+        <span class="hint">Preview over</span>
+        <div class="seg" id="xh-bg"><button data-v="dark" aria-pressed="true">Dark street</button><button data-v="bright">Bright snow</button><button data-v="shot" id="xh-shot">Your game</button></div>
+        <span class="hint" id="xh-scale"></span>
+      </div>
+      <div class="xh-grid" id="xh-presets"><div class="empty">Loading presets…</div></div>
+      <h2>Make your own</h2>
+      <div class="xh-ed">
+        <div>
+          <canvas class="xh-big" id="xh-prev" aria-label="Crosshair preview"></canvas>
+          <div class="row-actions" style="margin-top:8px"><div class="seg" id="xh-zoom"><button data-v="1" aria-pressed="true">True size</button><button data-v="4">Zoom ×4</button></div>
+            <span class="hint">Zoom is for fine-tuning; true size is what you'll see in game.</span></div>
+          <div class="card" style="margin-top:14px">
+            <label class="field" style="margin-bottom:8px"><span>Share code</span>
+              <div class="xh-code"><input type="text" id="xh-code" readonly><button class="btn primary" id="xh-copy">Copy</button></div></label>
+            <p class="hint" id="xh-notes" style="margin:0"></p>
+            <label class="field" style="margin:14px 0 6px"><span>Import a code <span class="hint">(a DL.… code, or crosshair console commands)</span></span>
+              <div class="xh-code"><input type="text" id="xh-import" placeholder="DL.AQ…"><button class="btn" id="xh-load">Load</button></div></label>
+            <div class="err" id="xh-err"></div>
+          </div>
+          <div class="card" style="margin-top:14px">
+            <h2>Put it in the game</h2>
+            <ol class="xh-steps">
+              <li><span class="num-badge first">1</span><span>Pick a preset or tune your own, then press <b>Copy</b>.</span></li>
+              <li><span class="num-badge">2</span><span>In Deadlock, open <b>Settings</b> and find the <b>Crosshair</b> section.</span></li>
+              <li><span class="num-badge">3</span><span>Choose <b>Import</b>, paste the code (Ctrl+V) and confirm. Turn off any hero-themed crosshair so the custom one shows.</span></li>
+            </ol>
+            <p class="hint" style="margin:12px 0 0">Previews are at true pixel size for your screen height. Tight presets use a gap below 0, because Deadlock already places its lines 11 px out at 1080p. If the game won't go that low, the cross just sits a little wider.</p>
+          </div>
+        </div>
+        <div class="card" id="xh-form"></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="page" id="p-settings">
+      <h1>Settings</h1>
+      <p class="sub">Changes apply immediately and are saved.</p>
+      <div class="card" style="max-width:640px">
+        <div class="toggle"><div>Overlay opacity<small>How solid the in-game card is. Lower = more of the game shows through.</small></div>
+          <div style="display:flex;align-items:center;gap:10px"><input type="range" id="opacity" min="30" max="100" step="5" style="accent-color:var(--brand);width:140px"><span class="num" id="opacity-v" style="width:38px;text-align:right"></span></div></div>
+        <div class="toggle"><div>Route map on the overlay<small>Shown during the laning phase only.</small></div><button class="switch" id="show_map" role="switch"></button></div>
+        <div class="toggle"><div>Rotate map for Archmother<small>Matches the in-game minimap (your base at the bottom).</small></div><button class="switch" id="map_rotate_team1" role="switch"></button></div>
+        <div class="toggle"><div>Item stats rank filter<small>Use only matches around this rank and above.</small></div>
+          <select id="badge"><option value="0">All ranks</option><option value="50">Mystic +</option><option value="70">Emissary +</option><option value="80">Oracle +</option><option value="90">Phantom +</option><option value="100">Ascendant +</option><option value="110">Eternus</option></select></div>
+      </div>
+      <h2>Coach</h2>
+      <div class="card" style="max-width:640px">
+        <div class="toggle"><div>Coach mode — track my play vs the plan<small>Silent during the match (no sounds, no pop-ups). After the match: what was lacking, what went well, your soul goal. See the Review page.</small></div><button class="switch" id="coach" role="switch"></button></div>
+        <div class="toggle"><div>Use public match record for the exact breakdown<small id="coach-disclosure"></small></div><button class="switch" id="use_match_record" role="switch"></button></div>
+        <div class="toggle"><div>Hide the overlay from recordings<small>On: OBS, screen shares and screenshots show the game without the overlay (clean montages). Off: the overlay is recorded too.</small></div><button class="switch" id="hide_overlay_from_recordings" role="switch"></button></div>
+        <div class="toggle"><div>Box route view<small>Zoomed map: a close-up of the real minimap above it, with the walking path, only while a box trip is up.</small></div>
+          <select id="route_view"><option value="zoom">Zoomed map</option><option value="minimap">On the minimap</option><option value="off">Off</option></select></div>
+        <div class="toggle"><div>Boxes to show<small>Chain: while you are breaking boxes, the boxes still up ahead in one line, chained the way good players walk them. Nearby: every box up around you. Planned trips: short trips after your wave.</small></div>
+          <select id="box_view"><option value="chain">Chain (while boxing)</option><option value="nearby">Nearby (while boxing)</option><option value="route">Planned trips</option><option value="off">Off</option></select></div>
+        <div class="toggle"><div>Camp timers on the minimap<small>Camps you or others cleared, with a countdown at the camp. Amber in the last 20 s.</small></div><button class="switch" id="camps_on_minimap" role="switch"></button></div>
+        <div class="toggle"><div>Rings in the shop<small>Numbered rings on the next buys inside the real shop. Off: the card's shop list shows what to buy (vs their heroes, vs their builds, your next buys).</small></div><button class="switch" id="shop_rings" role="switch"></button></div>
+      </div>
+      <h2>Screen</h2>
+      <div class="card" style="max-width:640px">
+        <div class="toggle"><div>Ultrawide HUD<small id="screeninfo">Follows Deadlock's own "Inset HUD for 21x9" setting.</small></div>
+          <select id="inset"><option value="auto">Same as the game</option><option value="on">Inset (centred)</option><option value="off">Corners</option></select></div>
+      </div>
+      <h2>Data</h2>
+      <p class="hint" id="datainfo"></p>
+      <p style="margin-top:18px"><button class="btn" id="intro-again">Show the intro again</button></p>
+    </section>
+
+    <!-- REVIEW (coach mode) -->
+    <section class="page" id="p-review">
+      <h1>Review</h1>
+      <p class="sub" id="rv-status">Turn on coach mode in Settings to get a review after each match.</p>
+      <div class="grid">
+        <div>
+          <h2>What was lacking</h2>
+          <div class="card" id="rv-lacking"><div class="empty">No review yet.</div></div>
+          <h2>What went well</h2>
+          <div class="card" id="rv-keep"><div class="empty">No review yet.</div></div>
+        </div>
+        <div>
+          <h2>Soul goal</h2>
+          <div class="card" id="rv-souls"><div class="empty">No review yet.</div></div>
+          <h2>Scores</h2>
+          <div class="card" id="rv-scores"><div class="empty">No review yet.</div></div>
+          <h2>Trends</h2>
+          <div class="card" id="rv-trends"><div class="empty">No matches yet.</div></div>
+        </div>
+      </div>
+      <h2>Past matches</h2>
+      <div class="card"><table><thead><tr><th>When</th><th>Hero</th><th>Length</th><th>Top issue</th></tr></thead><tbody id="rv-past"></tbody></table></div>
+    </section>
+
+    <!-- HEALTH -->
+    <section class="page" id="p-health">
+      <h1>Health</h1>
+      <p class="sub">Problems you can fix appear here and on the overlay. Everything that went wrong is also logged below.</p>
+      <div id="problems"></div>
+      <h2>Why this is shown</h2>
+      <p class="sub" id="why-sub">Every timer is priced the same way: its reward in seconds of your farming, minus what getting it costs you (in lane: the trooper waves you miss; later: half the walk). Sound needs the highest score, a card row less, a minimap dial the least.</p>
+      <div class="card"><table class="log"><thead><tr><th>Timer</th><th>In</th><th>Worth</th><th>Cost</th><th>Score</th><th>Shown as</th><th>Why</th></tr></thead><tbody id="why-timers"></tbody></table></div>
+      <div class="card"><table class="log"><thead><tr><th>Time</th><th>Cue</th><th>Verdict</th><th>Why</th></tr></thead><tbody id="why-sounds"></tbody></table></div>
+      <h2>Recent log</h2>
+      <div class="card"><table class="log"><thead><tr><th>Time</th><th>Component</th><th>Event</th><th>Detail</th></tr></thead><tbody id="log"></tbody></table></div>
+    </section>
+  </main>
+</div>
+
+<script>
+const TOKEN = new URLSearchParams(location.hash.slice(1)).get("t") || "";
+const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const LANE_COLORS = { York: "#F1CC30", Broadway: "#29B1CC", Greenwich: "#59B247" };
+const ICON = { mid: "i-mid", urn: "i-urn", powerup: "i-powerup", rift: "i-rift", small: "i-small", medium: "i-medium",
+  large: "i-large", sinner: "i-sinner", boxes: "i-boxes", buff2: "i-book", buff3: "i-book" };
+// the game's own art for in-game things (served from the user's install by control.py /icons/, never shipped);
+// the SVG set stays as the fallback when the install can't be read
+const GAME_ICON_RULES = new Set(["small", "medium", "large", "sinner", "mid", "urn", "powerup", "rift", "boxes"]);
+let gameIconsOk = true;
+function svgIcon(rule, px) { return `<svg width="${px}" height="${px}"><use href="#${ICON[rule] || "i-dot"}"/></svg>`; }
+function ruleIcon(rule, px) {
+  if (!gameIconsOk || !GAME_ICON_RULES.has(rule)) return svgIcon(rule, px);
+  return `<img class="gi" width="${px}" height="${px}" alt="" src="/icons/${rule}.png?px=${px * 2}&t=${encodeURIComponent(TOKEN)}"
+    onerror="gameIconsOk=false;this.outerHTML=svgIcon('${rule}',${px})">`;
+}
+const ACTION_NAMES = { "kill:small": "Small Haunts cleared", "kill:medium": "Medium Haunts cleared", "kill:large": "Large Haunts cleared",
+  "kill:sinner": "Sinner's Sacrifice cleared", "kill:mid": "Mid Boss killed", "kill:rift": "Unstable Rift announced",
+  "box:took": "Took next box", "box:skip": "Skip next box", "undo": "Undo", "hide": "Hide / show overlay",
+  "map": "Toggle route map", "setup": "Open this window", "quit": "Quit (press twice)", "clock:start": "Clock = 0:00 (new match)",
+  "clock:-1": "Clock −1 s", "clock:1": "Clock +1 s", "clock:-10": "Clock −10 s", "clock:10": "Clock +10 s" };
+const SRC = { locked: ["Reading HUD", "var(--now)"], paused: ["Paused", "var(--accent)"], searching: ["Searching HUD", "var(--accent)"],
+  lost: ["No match", "var(--faint)"], manual: ["Manual clock", "var(--muted)"], unsupported: ["Unsupported mode", "var(--faint)"] };
+let S = null, dirty = false;
+const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+async function api(path, body) {
+  const r = await fetch(path, { method: body ? "POST" : "GET", headers: { "X-Token": TOKEN, "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+
+// navigation
+$$("#nav button[data-page]").forEach(b => b.onclick = () => {
+  $$("#nav button[data-page]").forEach(x => x.removeAttribute("aria-current")); b.setAttribute("aria-current", "page");
+  $$(".page").forEach(p => p.classList.toggle("on", p.id === "p-" + b.dataset.page));
+});
+function seg(el, onPick) {
+  $$("button", el).forEach(b => b.onclick = () => { $$("button", el).forEach(x => x.setAttribute("aria-pressed", x === b)); dirty = true; onPick && onPick(b.dataset.v); });
+}
+seg($("#team"));
+["#hero", "#mtime"].forEach(s => $(s).oninput = () => dirty = true); $$(".enemy").forEach(e => e.oninput = () => dirty = true);
+
+$("#apply").onclick = async () => {
+  const heroes = new Set((S?.heroes || []).map(h => h.toLowerCase()));
+  const hero = $("#hero").value.trim(), enemies = $$(".enemy").map(e => e.value.trim()).filter(Boolean);
+  const bad = [hero, ...enemies].filter(n => n && !heroes.has(n.toLowerCase()));
+  const mt = $("#mtime").value.trim();
+  if (bad.length) return $("#setup-err").textContent = "Unknown hero: " + bad.join(", ");
+  if (mt && !/^\d{1,2}:\d{2}$/.test(mt)) return $("#setup-err").textContent = "Match time looks like 7:32";
+  $("#setup-err").textContent = "";
+  const team = +($("#team [aria-pressed=true]")?.dataset.v ?? 0), lane = $("#lane [aria-pressed=true]")?.dataset.v;
+  await api("/api/setup", { hero, team, lane, enemies, match_time: mt });
+  dirty = false; $("#mtime").value = ""; $("#applied").textContent = "Applied";
+  setTimeout(() => $("#applied").textContent = "", 2500);
+};
+$$("[data-act]").forEach(b => b.onclick = () => api("/api/action", { action: b.dataset.act }));
+$("#newmatch").onclick = () => { if (confirm("Start a new match? This clears all timers (you can undo).")) api("/api/action", { action: "match:new" }); };
+$("#restart").onclick = () => {
+  if (S?.clock && !confirm("Restart now? Timers are saved and restored after the restart.")) return;
+  api("/api/action", { action: "app:restart_update" }).then(() => setTimeout(() => window.close(), 400));
+};
+$("#quit").onclick = () => { if (confirm("Quit the overlay?")) api("/api/quit", {}).then(() => setTimeout(() => window.close(), 300)); };
+function switchEl(id, key) {
+  const el = $("#" + id);
+  el.onclick = () => { const v = el.getAttribute("aria-checked") !== "true"; el.setAttribute("aria-checked", v); api("/api/settings", { [key]: v }); };
+}
+switchEl("voice", "voice"); switchEl("show_map", "show_map"); switchEl("map_rotate_team1", "map_rotate_team1");
+switchEl("coach", "coach"); switchEl("use_match_record", "use_match_record"); switchEl("camps_on_minimap", "camps_on_minimap"); switchEl("hide_overlay_from_recordings", "hide_overlay_from_recordings"); switchEl("shop_rings", "shop_rings");
+$("#badge").onchange = e => api("/api/settings", { intel_min_badge: +e.target.value });
+$("#inset").onchange = e => api("/api/settings", { hud_inset_21x9: e.target.value });
+$("#route_view").onchange = e => api("/api/settings", { route_view: e.target.value });
+$("#box_view").onchange = e => api("/api/settings", { box_view: e.target.value });
+$("#intro-again").onclick = () => { introStep = 0; introClosed = false; api("/api/settings", { onboarded: false }); if (S) { S.config.onboarded = false; renderIntro(); } };
+$("#vol").oninput = e => { $("#vol-v").textContent = e.target.value + "%"; };
+$("#vol").onchange = e => api("/api/settings", { cue_volume: +e.target.value, preview: true });
+$("#opacity").oninput = e => { $("#opacity-v").textContent = e.target.value + "%"; };
+$("#opacity").onchange = e => api("/api/settings", { card_opacity: +e.target.value });
+
+function renderItems(items) {
+  if (!items.length) return '<div class="empty">Waiting for the match clock.</div>';
+  return items.map(i => `<div class="item ${i.level}">${ruleIcon(i.rule, 16)}
+    <div>${esc(i.label)}${i.unverified ? '<span class="q">?</span>' : ""}</div><div class="t num">${esc(i.time.replace("-", "–"))}</div></div>`).join("");
+}
+function renderRoute(route) {
+  if (!route.length) return '<div class="empty">Set your lane to plan a route.</div>';
+  return route.map(line => {
+    const m = line.match(/^(\d+)\. (.*)$/);
+    if (!m) return `<div class="meta" style="padding:4px 0">${esc(line)}</div>`;
+    const [main, meta] = m[2].split(" (");
+    return `<div class="stop"><span class="num-badge ${m[1] === "1" ? "first" : ""}">${m[1]}</span><span>${esc(main)}</span><span class="meta">${esc((meta || "").replace(")", ""))}</span></div>`;
+  }).join("");
+}
+function renderIntel(it, loading) {
+  if (!it) return `<div class="empty">${loading ? "Loading matchup stats…" : "Set your hero and enemy laners."}</div>`;
+  const pct = v => (v * 100).toFixed(1).replace("-", "−");
+  let h = '<div class="wr">' + it.matchups.filter(m => m.wr != null).map(m =>
+    `<span><b class="num" style="color:${m.wr >= .5 ? "var(--now)" : "var(--accent)"}">${Math.round(m.wr * 100)}%</b>vs ${esc(m.enemy)} <span class="meta">n=${m.n.toLocaleString()}</span></span>`).join("") + "</div>";
+  if (it.buy.length) h += '<div class="meta">Counters that work in this lane</div><div class="chips">' + it.buy.map(p => `<span class="chip good">${esc(p.name)}<span class="d num">+${pct(p.lift)}</span></span>`).join("") + "</div>";
+  else if (it.scored) h += '<p class="meta">No item clearly counters this lane — standard build.</p>';
+  if (it.avoid.length) h += '<div class="meta">Weaker than usual here</div><div class="chips">' + it.avoid.map(p => `<span class="chip bad">${esc(p.name)}<span class="d num">${pct(p.lift)}</span></span>`).join("") + "</div>";
+  const by = {}; it.spikes.forEach(s => (by[s.enemy] ||= []).push(`${s.item} ${Math.floor(s.at / 60)}:${String(Math.floor(s.at % 60)).padStart(2, "0")}`));
+  Object.entries(by).forEach(([e, l]) => h += `<p class="meta" style="margin:4px 0">${esc(e)} power spikes · ${esc(l.join(", "))}</p>`);
+  if (it.note) h += `<p class="hint">${esc(it.note)}</p>`;
+  return h;
+}
+
+function render() {
+  if (!S) return;
+  $("#clock").textContent = S.clock || "–:––";
+  const [lbl, col] = SRC[S.source] || ["Manual clock", "var(--muted)"];
+  $("#src").textContent = lbl; $("#srcdot").style.background = col;
+  if (!$("#heroes").children.length) $("#heroes").innerHTML = S.heroes.map(h => `<option value="${esc(h)}">`).join("");
+  if (!$("#lane").children.length) {
+    $("#lane").innerHTML = S.lanes.map(l => `<button data-v="${esc(l)}"><span class="lane-dot" style="background:${LANE_COLORS[l] || "#888"}"></span>${esc(l)}</button>`).join("");
+    seg($("#lane"));
+  }
+  if (!dirty && S.setup) {           // don't overwrite what the user is typing
+    $("#hero").value = S.setup.hero;
+    $$("#team button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.v === S.setup.team));
+    $$("#lane button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === S.setup.lane));
+    $$(".enemy").forEach((e, i) => e.value = S.setup.enemies[i] || "");
+  }
+  $("#items").innerHTML = renderItems(S.items);
+  $("#route").innerHTML = renderRoute(S.route);
+  $("#intel").innerHTML = renderIntel(S.intel, S.intel_loading);
+  const lines = (arr, empty) => arr && arr.length ? arr.map((l, i) => `<p style="margin:4px 0;${i ? "color:var(--muted)" : "font-weight:600"}">${esc(l)}</p>`).join("") : `<div class="empty">${empty}</div>`;
+  $("#build").innerHTML = lines(S.build_lines, "Appears once your hero, souls and items are detected.");
+  $("#move").innerHTML = S.move ? `<div class="move">${esc(S.move)}</div>` : "";
+  const BB = S.best_builds;
+  $("#best").innerHTML = !BB ? '<div class="empty">Appears once your hero is known.</div>' : !BB.builds.length ?
+    `<div class="empty">${esc(BB.lines[0] || "")}</div>` :
+    BB.builds.map((b, i) => `<div style="margin:${i ? 14 : 0}px 0 0">
+      <div style="display:flex;justify-content:space-between;gap:10px"><b>${i + 1}. ${esc(b.name)}</b>
+        <span class="num" style="color:${b.clear ? "var(--now)" : "var(--muted)"};font-family:var(--digits)">${(b.wr * 100).toFixed(1)}%</span></div>
+      <div class="meta">${b.matches.toLocaleString()} games · ${b.players.toLocaleString()} players · at least ${(b.lb * 100).toFixed(1)}% · ${b.clear ? "clearly above" : "within noise of"} the ${(BB.avg * 100).toFixed(1)}% average</div>
+      ${b.phases.map(([ph, items]) => `<div class="bline"><span class="conf">${esc(ph)}</span><span>${esc(items.join(", "))}</span></div>`).join("")}
+    </div>`).join("") + `<p class="hint" style="margin-top:12px">${esc(BB.window)} · ranked by the lower confidence bound, so one lucky game can never win.</p>`;
+  const AB = S.abilities;
+  $("#abil").innerHTML = !AB ? '<div class="empty">Appears once your hero is known.</div>' : !AB.ok ?
+    `<div class="empty">${esc(AB.why || "No ability data yet")}</div>` :
+    `<p style="margin:0 0 6px;font-weight:600">${esc(AB.card)}</p>
+     <div class="bline"><span class="conf">${esc(AB.basis)}</span><span>${esc(AB.order.map((a, i) => `${i + 1}. ${a}`).join("  "))}</span></div>
+     <div class="meta">${AB.n ? `${AB.n.toLocaleString()} games · ${AB.players.toLocaleString()} players` : ""}${AB.wr_lb != null ? ` · at least ${(AB.wr_lb * 100).toFixed(1)}% WR` : ""}${AB.window ? " · " + esc(AB.window) : ""}</div>
+     ${AB.matchups.map(m => `<div class="bline"><span class="conf">vs ${esc(m.enemy)}</span><span>${m.n.toLocaleString()} games${m.baseline_wr != null ? `, ${(m.baseline_wr * 100).toFixed(1)}% with this order` : ""}${m.best ? ` · best alternative ${esc(m.best.label)} ${(m.best.diff * 100).toFixed(1)} pts (≥${(m.best.lb * 100).toFixed(1)})` : " · too few games to test"}</span></div>`).join("")}
+     ${AB.prior_hints.map(h => `<p class="hint">${esc(h)}</p>`).join("")}
+     <p class="hint">${esc(AB.why)}</p>`;
+  const B = S.briefing;
+  $("#brief").innerHTML = !B ? '<div class="empty">Builds itself once your hero, lane and laners are known.</div>' :
+    (B.headline ? `<p style="font-weight:600;margin:0 0 6px">${esc(B.headline)}</p>` : "") +
+    B.sections.map(sec => `<div class="bsec">${esc(sec.title)}</div>` + sec.lines.map(l =>
+      `<div class="bline"><span class="conf ${esc(l.confidence)}" title="${esc(l.basis + (l.source ? ": " + l.source : ""))}">${esc(l.confidence)}</span><span>${esc(l.text)}</span></div>`).join("")).join("") +
+    (B.notes || []).map(n => `<p class="hint">${esc(n)}</p>`).join("");
+  $("#enemyteam").innerHTML = lines(S.team_lines, "Appears once the enemy team is detected.");
+  const D = S.detected || {};
+  $("#autodet").textContent = D.my_hero ? `Auto-detected: ${D.my_hero} \u00b7 ${D.team_name || "?"}${D.lane ? " \u00b7 " + D.lane : ""}${(D.enemy_laners || []).length ? " vs " + D.enemy_laners.join(", ") : ""}` : "Auto-detect: waiting for a match";
+  // sound
+  $("#voice").setAttribute("aria-checked", !!S.config.voice);
+  $("#rules").innerHTML = S.rules.map(r => `<div class="toggle"><div>${esc(r.label)}<small>${r.audio ? (r.muted ? "Muted" : "Calls out when you need to act") : "Silent by design"}</small></div>
+     <button class="switch" role="switch" data-rule="${esc(r.id)}" aria-checked="${r.audio && !r.muted}" ${r.audio ? "" : "disabled"}></button></div>`).join("");
+  $$("#rules [data-rule]").forEach(b => b.onclick = () => {
+    const on = b.getAttribute("aria-checked") !== "true"; b.setAttribute("aria-checked", on);
+    const mute = new Set(S.config.mute || []); on ? mute.delete(b.dataset.rule) : mute.add(b.dataset.rule);
+    S.config.mute = [...mute]; api("/api/settings", { mute: [...mute] });
+  });
+  // keys
+  const byAct = {}; S.hotkeys.forEach(k => (byAct[k.action] ||= []).push(k));
+  const order = Object.keys(ACTION_NAMES), rank = a => (order.indexOf(a) + 1) || 99;
+  const keyName = c => c.split("+").map(p => p.startsWith("num") ? "Num " + p.slice(3)
+     : p.length <= 2 ? p.toUpperCase() : p[0].toUpperCase() + p.slice(1)).join(" + ");
+  $("#keys").innerHTML = Object.entries(byAct).sort((a, b) => rank(a[0]) - rank(b[0])).map(([a, ks]) => `<tr><td>${esc(ACTION_NAMES[a] || a)}</td><td>${ks.map(k =>
+     `<kbd title="${k.status === "skipped" ? "Skipped: types a character on your keyboard layout" : k.status === "taken" ? "Taken by another app" : ""}" style="${k.status !== "ok" ? "opacity:.45;text-decoration:line-through" : ""}">${esc(keyName(k.combo))}</kbd>`).join("")}</td>
+     <td>${ks.some(k => k.status === "ok") ? '<span class="tag ok">Ready</span>' : '<span class="tag taken">No key</span>'}</td></tr>`).join("");
+  $("#orphans").innerHTML = S.orphans.length ? `<div class="banner">No working key for: ${esc(S.orphans.join(", "))}</div>` : "";
+  $("#kbadge").hidden = !S.orphans.length; $("#kbadge").textContent = S.orphans.length;
+  // settings
+  $("#show_map").setAttribute("aria-checked", !!S.config.show_map);
+  $("#map_rotate_team1").setAttribute("aria-checked", S.config.map_rotate_team1 !== false);
+  if (document.activeElement !== $("#badge")) $("#badge").value = String(S.config.intel_min_badge || 0);
+  if (document.activeElement !== $("#vol")) { $("#vol").value = S.config.cue_volume ?? 35; $("#vol-v").textContent = $("#vol").value + "%"; }
+  if (document.activeElement !== $("#opacity")) { $("#opacity").value = S.config.card_opacity ?? 80; $("#opacity-v").textContent = ($("#opacity").value) + "%"; }
+  if (document.activeElement !== $("#inset")) $("#inset").value = S.config.hud_inset_21x9 || "auto";
+  const E = S.env || {};
+  $("#screeninfo").textContent = E.game_found ? `Game window ${E.res[0]}×${E.res[1]} (${E.aspect})${E.wide ? " · HUD " + (E.hud_inset ? "inset" : "in the corners") : ""}. Follows Deadlock's own "Inset HUD for 21x9" setting.`
+    : `Follows Deadlock's own "Inset HUD for 21x9" setting. Game window not found right now.`;
+  $("#datainfo").textContent = `Game data: client build ${S.data.client_version ?? "unknown"} · read from the game files via api.deadlock-api.com` + (S.data.note ? ` · ${S.data.note}` : "");
+  // update
+  $("#update").hidden = !S.update?.available;
+  if (S.update?.available) $("#update-v").textContent = `Version ${S.update.version} · applies on next start.`;
+  // health
+  $("#problems").innerHTML = S.health.length ? S.health.map(h => `<div class="banner">${esc(h)}</div>`).join("") : '<div class="banner ok">Everything is working.</div>';
+  $("#hbadge").hidden = !S.health.length; $("#hbadge").textContent = S.health.length;
+  renderIntro();
+  renderReview();
+  const W = S.why || { timers: [], sounds: [], bars: {} };
+  const CH = { sound: "sound", card: "card", map: "map" };
+  $("#why-sub").textContent = W.bars && W.bars.sound !== undefined
+    ? `Every timer is priced the same way: its reward in seconds of your farming, minus what getting it costs you (in lane: the trooper waves you miss; later: half the walk). Bars: sound ${W.bars.sound} s, card row ${W.bars.card} s, minimap dial ${W.bars.map} s (${W.policy}).`
+    : $("#why-sub").textContent;
+  $("#why-timers").innerHTML = (W.timers || []).map(r => `<tr><td>${esc(r.label)}</td><td class="num">${r.in_s > 0 ? r.in_s + " s" : "now"}</td><td class="num">${r.value_s} s</td><td class="num">${r.cost_s} s</td><td class="num">${Number.isFinite(r.relevance) ? r.relevance : "—"}</td><td>${(r.channels || []).map(c => CH[c]).join(" · ") || "hidden"}</td><td>${esc(r.reason)}</td></tr>`).join("")
+    || `<tr><td colspan="7">No timers yet.</td></tr>`;
+  $("#why-sounds").innerHTML = (W.sounds || []).map(r => `<tr><td class="num">${esc(r.at)}</td><td>${esc(r.cue)}</td><td>${esc(r.verdict)}</td><td>${esc(r.reason || "")}</td></tr>`).join("")
+    || `<tr><td colspan="4">No cues yet this match.</td></tr>`;
+  $("#log").innerHTML = S.failures.map(f => `<tr><td class="num">${new Date(f.ts * 1000).toLocaleTimeString()}</td><td>${esc(f.component)}</td><td>${esc(f.kind)}</td><td>${esc(f.detail).slice(0, 160)}</td></tr>`).join("");
+}
+
+// ---- coach review (post-match only; the coach is silent in-match) ----
+function soulBars(rows) {
+  const rs = rows.filter(r => r.vs_avg != null);
+  if (!rs.length) return "";
+  const W = 460, H = 120, mid = H / 2, max = Math.max(...rs.map(r => Math.abs(r.vs_avg)), 1), bw = Math.min(28, (W - 40) / rs.length - 4);
+  return `<svg class="rv-bars" viewBox="0 0 ${W} ${H + 16}" width="100%" role="img" aria-label="Net worth vs your hero's average per minute">
+    <line x1="30" x2="${W}" y1="${mid}" y2="${mid}" stroke="var(--line)"/>` + rs.map((r, i) => {
+      const x = 34 + i * ((W - 40) / rs.length), h = Math.abs(r.vs_avg) / max * (mid - 6), up = r.vs_avg >= 0;
+      return `<g><title>${r.minute}:00 · ${r.vs_avg >= 0 ? "+" : ""}${r.vs_avg.toLocaleString()} vs average${r.status ? " · " + esc(r.status) : ""}</title>
+        <rect x="${x}" y="${up ? mid - h : mid}" width="${bw}" height="${Math.max(1, h)}" rx="2" fill="${up ? "var(--now)" : "var(--accent)"}"/>
+        <text x="${x + bw / 2}" y="${H + 12}" text-anchor="middle">${r.minute}</text></g>`;
+    }).join("") + `<text x="0" y="12">ahead</text><text x="0" y="${H - 2}">behind</text></svg>`;
+}
+function renderReview() {
+  const C = S.coach || {}, R = C.latest;
+  $("#coach").setAttribute("aria-checked", !!S.config.coach);
+  $("#use_match_record").setAttribute("aria-checked", S.config.use_match_record !== false);
+  $("#use_match_record").disabled = !S.config.coach;
+  $("#camps_on_minimap").setAttribute("aria-checked", S.config.camps_on_minimap !== false);
+  $("#hide_overlay_from_recordings").setAttribute("aria-checked", S.config.hide_overlay_from_recordings !== false);
+  $("#shop_rings").setAttribute("aria-checked", !!S.config.shop_rings);
+  if (document.activeElement !== $("#route_view")) $("#route_view").value = S.config.route_view || "zoom";
+  if (document.activeElement !== $("#box_view")) $("#box_view").value = S.config.box_view || "chain";
+  $("#coach-disclosure").textContent = C.disclosure || "";
+  $("#rv-status").textContent = C.error ? "Coach unavailable (logged)." : C.finishing ? "Building the review for the match that just ended…"
+    : C.recording ? `Recording this match silently (${C.samples} samples). The review appears here after the match.`
+    : C.enabled ? "Coach mode is on. The review appears here after your next match."
+    : "Coach mode is off. Turn it on in Settings to get a review after each match.";
+  if (!R) return;
+  const head = `<p class="meta" style="margin:0 0 10px">${esc(R.hero || "?")} · ${esc(R.match_time_text || "")}${R.match_id ? " · match " + esc(R.match_id) : ""}${R.partial ? " · partial" : ""}</p>`;
+  $("#rv-lacking").innerHTML = head + (R.lacking?.length ? R.lacking.map((f, i) => `<div class="rv-f"><b>${i + 1}. ${esc(f.title)}<span class="rv-cost">${f.pp == null ? "?" : "~" + f.pp.toFixed(1) + " pp win rate"}${f.souls != null ? " · " + Math.abs(f.souls).toLocaleString() + " souls" : ""}</span>
+      <span class="conf" title="research = measured; data = game data / match record; heuristic = reasoned guess">${esc(f.basis)}</span></b>
+      ${f.evidence?.length ? "<ul>" + f.evidence.slice(0, i < 3 ? 4 : 1).map(e => `<li>${esc(e)}</li>`).join("") + "</ul>" : ""}
+      ${f.fix ? `<div class="fix">${esc(f.fix)}</div>` : ""}</div>`).join("") : '<div class="empty">Nothing measurable stood out.</div>');
+  $("#rv-keep").innerHTML = R.keep_doing?.length ? R.keep_doing.map(f => `<div class="rv-f"><b>${esc(f.title)}</b>${f.evidence?.length ? `<div class="meta">${esc(f.evidence.slice(0, 2).join("; "))}</div>` : ""}</div>`).join("") : '<div class="empty">—</div>';
+  const G = R.soul_goal || {}, rows = (G.table || []).filter(r => (G.report_minutes || []).includes(r.minute));
+  const n = v => v == null ? "?" : v.toLocaleString();
+  $("#rv-souls").innerHTML = (G.target_source ? `<p class="meta" style="margin:0 0 8px">Target: ${esc(G.target_source)} · good = ${esc(G.good_label)}</p>` : "") + soulBars(rows) +
+    (rows.length ? `<table class="rv-tbl"><thead><tr><th>Min</th><th>You</th><th>Avg</th><th>Good</th><th>vs avg</th><th>Status</th></tr></thead><tbody>` +
+      rows.map(r => `<tr><td class="num">${r.minute}</td><td class="num">${n(r.actual)}</td><td class="num">${n(r.avg)}</td><td class="num">${n(r.good)}</td>
+        <td class="num">${r.vs_avg == null ? "?" : (r.vs_avg >= 0 ? "+" : "") + r.vs_avg.toLocaleString()}</td><td>${esc(r.status || (r.missing?.length ? "unknown: " + r.missing.join(", ") : "no target"))}</td></tr>`).join("") + "</tbody></table>" : '<div class="empty">No soul data.</div>') +
+    (G.explain || []).map(l => `<p class="hint" style="margin:6px 0 0">${esc(l)}</p>`).join("");
+  $("#rv-scores").innerHTML = Object.values(R.metrics || {}).map(m => `<div class="bline"><span class="num" style="width:34px;text-align:right;font-family:var(--digits)">${m.score == null ? "–" : m.score}</span><span><b>${esc(m.name)}</b> <span class="meta">${esc(m.summary)}</span></span></div>`).join("") +
+    (R.notes || []).map(x => `<p class="hint">${esc(x)}</p>`).join("");
+  $("#rv-trends").innerHTML = (C.trends || []).map(l => `<p style="margin:4px 0">${esc(l)}</p>`).join("") || '<div class="empty">No matches yet.</div>';
+  $("#rv-past").innerHTML = (C.past || []).map(p => `<tr><td class="num">${p.saved_at ? new Date(p.saved_at * 1000).toLocaleString() : ""}</td><td>${esc(p.hero || "?")}</td><td class="num">${esc(p.match_time || "")}${p.partial ? " (partial)" : ""}</td><td>${esc((p.top || [])[0] || "—")}</td></tr>`).join("");
+}
+
+// ---- first-run walkthrough (until dismissed; stored in config.onboarded) ----
+let introStep = Math.min(3, +new URLSearchParams(location.hash.slice(1)).get("intro") || 0), introClosed = false;
+const NP_SHORT = { "kill:small": "Small Haunts", "kill:medium": "Medium Haunts", "kill:large": "Large Haunts",
+  "kill:sinner": "Sinner's Sacrifice", "kill:mid": "Mid Boss", "kill:rift": "Rift called", "box:took": "Took box",
+  "box:skip": "Skip box", "undo": "Undo", "hide": "Hide card" };
+const MARKS = new Set(["kill:small", "kill:medium", "kill:large", "kill:sinner", "kill:mid", "kill:rift"]);
+function check(state, title, detail) {
+  return `<div class="check ${state}"><span class="dot"></span><div><b>${title}</b><small>${detail}</small></div></div>`;
+}
+function numpad() {
+  const by = {}; (S.hotkeys || []).forEach(k => { if (/^num\d$/.test(k.combo)) by[k.combo.slice(3)] = k; });
+  return '<div class="numpad">' + ["7", "8", "9", "4", "5", "6", "1", "2", "3", "0"].map(d => {
+    const k = by[d], a = k ? k.action : "";
+    return `<div class="k ${MARKS.has(a) ? "mark" : ""} ${d === "0" ? "zero" : ""} ${k && k.status !== "ok" ? "off" : ""}">
+      <b>${d}</b><span>${esc(NP_SHORT[a] || a || "—")}</span></div>`; }).join("") + "</div>";
+}
+const INTRO = [
+  { t: "Your card", h: () => `
+    <h1 id="intro-h">Your card</h1>
+    <p class="sub">A click-through card in the top-left of your game, beside Deadlock's top bar. It never takes focus and never sends anything to the game.</p>
+    <div class="twocol">
+      <div class="mini"><div class="t num">12:34</div>
+        <div class="list" style="margin-top:10px">
+          <div class="item warn">${ruleIcon("mid", 14)}<div>Mid Boss</div><div class="t num">13:05</div></div>
+          <div class="item">${ruleIcon("urn", 14)}<div>Soul Urn York</div><div class="t num">15:00</div></div>
+          <div class="item now">${ruleIcon("medium", 14)}<div>Medium Haunts</div><div class="t num">up</div></div>
+        </div></div>
+      <ul class="facts">
+        <li><span><b>Clock</b> read from the game's own HUD clock.</span></li>
+        <li><span><b>Timers</b> for objectives and the camps you cleared; your box route is drawn on the minimap.</span></li>
+        <li><span><b style="color:var(--accent)">Amber</b> = act soon, <b style="color:var(--now)">green</b> = happening now, <b style="color:var(--problem)">red</b> = something only you can fix.</span></li>
+        <li><span>Opacity <input type="range" id="intro-op" min="30" max="100" step="5" style="accent-color:var(--brand);width:120px;vertical-align:middle"> <span class="num" id="intro-op-v"></span></span></li>
+      </ul>
+    </div>` },
+  { t: "Game check", h: () => {
+    const E = S.env || {}, vm = E.video_mode;
+    const mode = vm === "borderless" ? check("ok", "Borderless Windowed", "The card shows on top of the game.")
+      : vm === "windowed" ? check("ok", "Windowed", "Works. Borderless Windowed looks cleaner.")
+      : vm === "fullscreen" ? check("bad", "Fullscreen hides the card", "In Deadlock: Settings → Video → Window mode → Borderless Windowed.")
+      : check("unk", "Display mode unknown", E.install_found ? "Couldn't read Deadlock's video settings yet. Use Borderless Windowed." : "Deadlock's install wasn't found. Start the game once, or set \"game_dir\" in config.json.");
+    const win = E.game_found ? check("ok", `Game window ${E.res[0]}×${E.res[1]} (${esc(E.aspect)})`, "The card scales with the game and follows its window, on any monitor.")
+      : check("unk", "Deadlock isn't running", "Fine for now. The card moves onto the game's window as soon as it starts.");
+    const wide = E.wide ? check("ok", `Ultrawide HUD: ${E.hud_inset ? "inset" : "corners"}`, E.hud_inset_setting === "auto" ? "Read from Deadlock's \"Inset HUD for 21x9\" setting. Change it under Settings → Screen if this is wrong." : "Set by you under Settings → Screen.") : "";
+    const dpi = E.dpi_scale && E.dpi_scale !== 1 ? check("ok", `Windows scaling ${Math.round(E.dpi_scale * 100)}%`, "Handled: everything is measured in real screen pixels.") : "";
+    return `<h1 id="intro-h">Game check</h1>
+      <p class="sub">Live status. It updates as you change things in the game.</p>
+      <div class="checks">${mode}${win}${wide}${dpi}</div>`; } },
+  { t: "Numpad", h: () => {
+    const E = S.env || {};
+    const nl = E.numlock === false ? check("bad", "NumLock is off", "Turn it on, or the numpad keys type arrows instead.")
+      : check("ok", "NumLock is on", "Numpad keys only count while Deadlock has focus, even while you crouch.");
+    return `<h1 id="intro-h">Mark it on the numpad</h1>
+      <p class="sub">Press the key when the thing actually happens: the timer starts from your press. A soft click confirms it was heard.</p>
+      <div class="twocol">${numpad()}<div class="checks">${nl}
+        ${check("ok", "Mistake?", "Num 0 undoes the last mark. Every key has a Ctrl+Alt fallback, listed under Hotkeys.")}</div></div>`; } },
+  { t: "Hands off", h: () => `
+    <h1 id="intro-h">Mostly hands off</h1>
+    <ul class="facts">
+      <li><span><b>Auto-detected:</b> your hero, team, lane, laners and the enemy team are read from the top bar and minimap. Anything you set in Match wins until the next match.</span></li>
+      <li><span><b>Sound is rare on purpose:</b> one chime and a short line, only when you need to act (your camps, Mid Boss, Urn, first boxes). Mute any of them under Sound.</span></li>
+      <li><span><b>Private:</b> everything runs on this PC. It looks at your screen, listens for its own hotkeys and reads Deadlock's settings and art files (never game memory, never changes anything). The only site it contacts is the public stats service api.deadlock-api.com, for hero, item and match statistics. No account, login or personal data is sent.</span></li>
+    </ul>` },
+];
+function renderIntro() {
+  const show = S && S.config && S.config.onboarded === false && !introClosed;
+  $("#intro").hidden = !show;
+  if (!show) return;
+  if (document.activeElement && document.activeElement.id === "intro-op") return;   // don't rebuild under the slider
+  const st = INTRO[introStep];
+  $("#intro-steps").innerHTML = INTRO.map((x, i) => `<i class="${i <= introStep ? "on" : ""}"></i>`).join("") + `<span>${introStep + 1} / ${INTRO.length} · ${st.t}</span>`;
+  $("#intro-body").innerHTML = st.h();
+  $("#intro-back").style.visibility = introStep ? "visible" : "hidden";
+  $("#intro-next").textContent = introStep === INTRO.length - 1 ? "Start playing" : "Next";
+  const op = $("#intro-op");
+  if (op) {
+    op.value = S.config.card_opacity ?? 80; $("#intro-op-v").textContent = op.value + "%";
+    op.oninput = e => $("#intro-op-v").textContent = e.target.value + "%";
+    op.onchange = e => { S.config.card_opacity = +e.target.value; api("/api/settings", { card_opacity: +e.target.value }); op.blur(); };
+  }
+}
+function closeIntro() {
+  introClosed = true; if (S) S.config.onboarded = true; $("#intro").hidden = true;
+  api("/api/settings", { onboarded: true }).catch(() => {});
+}
+$("#intro-next").onclick = () => { if (introStep === INTRO.length - 1) return closeIntro(); introStep++; renderIntro(); };
+$("#intro-back").onclick = () => { introStep = Math.max(0, introStep - 1); renderIntro(); };
+$("#intro-skip").onclick = closeIntro;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#intro").hidden) closeIntro(); });
+
+async function poll() {
+  try { S = await api("/api/state"); if (S.ready) render(); }
+  catch (e) { $("#src").textContent = "Overlay not running"; $("#srcdot").style.background = "var(--problem)"; }
+  setTimeout(poll, 1000);
+}
+const startPage = new URLSearchParams(location.hash.slice(1)).get("p");
+if (startPage) $(`#nav button[data-page="${startPage}"]`)?.click();
+poll();
+</script>
+<script>
+// ---- Crosshair page: presets, live editor, share codes (all pure /api/crosshair/* calls; never mutates the app) ----
+(() => {
+  const XH = { presets: [], params: {}, settings: null, shapes: [], bg: "dark", shot: null, timer: 0, started: false, selected: null, zoom: 1 };
+  const H = () => (S && S.env && S.env.res && S.env.res[1]) || 1080;
+  const GROUPS = [
+    ["Lines", [["pip_height", "Length"], ["pip_width", "Thickness"], ["pip_gap", "Gap"], ["pip_opacity", "Opacity"]]],
+    ["Line outline", [["pip_outline_border", "Thickness"], ["pip_outline_gap", "Gap"], ["pip_outline_opacity", "Opacity"]]],
+    ["Centre dot", [["dot_size", "Size"], ["dot_opacity", "Opacity"], ["dot_outline_border", "Outline"], ["dot_outline_gap", "Outline gap"], ["dot_outline_opacity", "Outline opacity"]]],
+  ];
+  const hex2 = n => n.toString(16).padStart(2, "0");
+  const toHex = (s, p) => "#" + hex2(s[p + "r"]) + hex2(s[p + "g"]) + hex2(s[p + "b"]);
+
+  function drawBg(ctx, W, Hh) {
+    if (XH.bg === "shot" && XH.shot) {
+      ctx.fillStyle = "#15181c"; ctx.fillRect(0, 0, W, Hh);
+      ctx.drawImage(XH.shot, Math.floor(W / 2) - XH.shot.width / 2, Math.floor(Hh / 2) - XH.shot.height / 2);
+      return;
+    }
+    const g = ctx.createLinearGradient(0, 0, 0, Hh);
+    if (XH.bg === "bright") { g.addColorStop(0, "#b9c6d2"); g.addColorStop(.55, "#dfe6ec"); g.addColorStop(1, "#f3f5f6"); }
+    else { g.addColorStop(0, "#1d2229"); g.addColorStop(.55, "#2a2a2b"); g.addColorStop(1, "#332b23"); }
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh);
+    // a few building blocks so contrast reads like a street, not a flat swatch
+    ctx.fillStyle = XH.bg === "bright" ? "rgba(90,100,115,.18)" : "rgba(0,0,0,.28)";
+    for (let i = 0, x = -20; x < W; i++) { const w = 40 + (i * 53) % 70, h = Hh * (.25 + ((i * 37) % 30) / 100); ctx.fillRect(x, Hh * .58 - h, w, h); x += w + 6; }
+    ctx.fillStyle = XH.bg === "bright" ? "rgba(255,255,255,.5)" : "rgba(242,181,68,.10)";
+    for (let i = 0; i < 9; i++) ctx.fillRect((i * 97) % W, Hh * .2 + (i * 29) % (Hh * .3), 7, 9);
+  }
+  function drawShapes(ctx, W, Hh, shapes) {
+    const cx = Math.floor(W / 2), cy = Math.floor(Hh / 2);
+    for (const s of shapes) {
+      ctx.globalAlpha = s.opacity; ctx.fillStyle = s.color; ctx.beginPath();
+      if (s.kind === "rect") ctx.rect(cx + s.x, cy + s.y, s.w, s.h);
+      else if (s.kind === "rect_ring") { ctx.rect(cx + s.x, cy + s.y, s.w, s.h); ctx.rect(cx + s.x + s.t, cy + s.y + s.t, s.w - 2 * s.t, s.h - 2 * s.t); }
+      else if (s.kind === "disc") ctx.arc(cx, cy, s.r, 0, Math.PI * 2);
+      else if (s.kind === "ring") { ctx.arc(cx, cy, s.r + s.t, 0, Math.PI * 2); ctx.arc(cx, cy, s.r, 0, Math.PI * 2, true); }
+      ctx.fill("evenodd");
+    }
+    ctx.globalAlpha = 1;
+  }
+  // true pixel scale: the canvas backing store is in device pixels, so 1 game pixel = 1 screen pixel
+  function paint(canvas, shapes, themed, zoom = 1) {
+    const dpr = window.devicePixelRatio || 1, W = Math.round(canvas.clientWidth * dpr), Hh = Math.round(canvas.clientHeight * dpr);
+    if (!W || !Hh) return;
+    if (canvas.width !== W || canvas.height !== Hh) { canvas.width = W; canvas.height = Hh; }
+    const ctx = canvas.getContext("2d");
+    ctx.save();
+    if (zoom > 1) { const cx = Math.floor(W / 2), cy = Math.floor(Hh / 2); ctx.translate(cx, cy); ctx.scale(zoom, zoom); ctx.translate(-cx, -cy); ctx.imageSmoothingEnabled = false; }
+    drawBg(ctx, W, Hh); drawShapes(ctx, W, Hh, shapes);
+    ctx.restore();
+    if (themed) { ctx.fillStyle = "rgba(255,239,215,.75)"; ctx.font = `${12 * dpr}px sans-serif`; ctx.textAlign = "center"; ctx.fillText("Hero's own crosshair", W / 2, Hh / 2 + 4 * dpr); }
+  }
+  function paintAll() {
+    $$("#xh-presets canvas").forEach(c => { const p = XH.presets[+c.dataset.i]; paint(c, p.shapes, p.settings.themed); });
+    if (XH.settings) paint($("#xh-prev"), XH.shapes, XH.settings.themed, XH.zoom);
+  }
+  async function copy(text, btn) {
+    try { await navigator.clipboard.writeText(text); }
+    catch (e) { const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+    const old = btn.textContent; btn.textContent = "Copied"; setTimeout(() => btn.textContent = old, 1400);
+  }
+
+  function renderPresets() {
+    $("#xh-presets").innerHTML = XH.presets.map((p, i) => `<div class="xh-card" data-id="${esc(p.id)}" aria-current="${XH.selected === p.id}">
+      <canvas data-i="${i}" aria-label="${esc(p.name)} preview"></canvas>
+      <div class="body"><b>${esc(p.name)}</b><small>${esc(p.blurb)}</small>
+        <div class="row-actions"><button class="btn primary" data-copy="${i}">Copy code</button><button class="btn" data-edit="${i}">Edit</button></div></div></div>`).join("");
+    $$("#xh-presets [data-copy]").forEach(b => b.onclick = () => copy(XH.presets[+b.dataset.copy].code, b));
+    $$("#xh-presets [data-edit]").forEach(b => b.onclick = () => {
+      const p = XH.presets[+b.dataset.edit]; XH.selected = p.id; load(p.settings, p.code, p.shapes);
+      $$("#xh-presets .xh-card").forEach(c => c.setAttribute("aria-current", c.dataset.id === p.id));
+      $("#xh-prev").scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }
+  function renderForm() {
+    const P = XH.params, pct = k => P[k].kind === "float";
+    let h = "";
+    for (const [title, rows] of GROUPS) {
+      h += `<div class="bsec">${esc(title)}</div>` + rows.map(([k, label]) => `<div class="xh-s"><span>${esc(label)}</span>
+        <input type="range" data-k="${k}" min="${pct(k) ? 0 : P[k].min}" max="${pct(k) ? 100 : P[k].max}" step="1" aria-label="${esc(P[k].label)}">
+        <span class="num" data-v="${k}"></span></div>`).join("");
+    }
+    h += `<div class="bsec">Colour</div>
+      <div class="xh-s"><span>Crosshair</span><span></span><input type="color" id="xh-col" aria-label="Crosshair colour"></div>
+      <div class="xh-s"><span>Outline</span><span></span><input type="color" id="xh-ocol" aria-label="Outline colour"></div>
+      <div class="toggle" style="margin-top:8px"><div>Static lines<small>On: fixed like CS2. Off: they spread with your weapon, like Deadlock's default.</small></div><button class="switch" role="switch" data-b="pip_gap_static"></button></div>
+      <div class="toggle"><div>Hero's own crosshair<small>Ignores everything above and uses each hero's themed crosshair.</small></div><button class="switch" role="switch" data-b="themed"></button></div>`;
+    $("#xh-form").innerHTML = h;
+    $$("#xh-form input[type=range]").forEach(r => r.oninput = () => { const k = r.dataset.k; XH.settings[k] = P[k].kind === "float" ? +r.value / 100 : +r.value; changed(); });
+    $("#xh-col").oninput = e => { setRgb("color_", e.target.value); changed(); };
+    $("#xh-ocol").oninput = e => { setRgb("outline_color_", e.target.value); changed(); };
+    $$("#xh-form [data-b]").forEach(b => b.onclick = () => { XH.settings[b.dataset.b] = !XH.settings[b.dataset.b]; changed(); });
+  }
+  function setRgb(p, v) { XH.settings[p + "r"] = parseInt(v.slice(1, 3), 16); XH.settings[p + "g"] = parseInt(v.slice(3, 5), 16); XH.settings[p + "b"] = parseInt(v.slice(5, 7), 16); }
+  function syncForm() {
+    const s = XH.settings, P = XH.params;
+    $$("#xh-form input[type=range]").forEach(r => { const k = r.dataset.k, f = P[k].kind === "float";
+      if (document.activeElement !== r) r.value = f ? Math.round(s[k] * 100) : s[k];
+      $(`#xh-form [data-v="${k}"]`).textContent = f ? Math.round(s[k] * 100) + "%" : s[k]; });
+    if (document.activeElement !== $("#xh-col")) $("#xh-col").value = toHex(s, "color_");
+    if (document.activeElement !== $("#xh-ocol")) $("#xh-ocol").value = toHex(s, "outline_color_");
+    $$("#xh-form [data-b]").forEach(b => b.setAttribute("aria-checked", !!s[b.dataset.b]));
+  }
+  function load(settings, code, shapes) {
+    XH.settings = { ...settings }; XH.shapes = shapes; $("#xh-code").value = code; $("#xh-notes").textContent = "";
+    syncForm(); paint($("#xh-prev"), XH.shapes, XH.settings.themed, XH.zoom);
+  }
+  function changed() {
+    XH.selected = null; $$("#xh-presets .xh-card").forEach(c => c.setAttribute("aria-current", "false"));
+    syncForm(); clearTimeout(XH.timer);
+    XH.timer = setTimeout(async () => {
+      try {
+        const r = await api("/api/crosshair/encode", { settings: XH.settings, screen_height: H() });
+        XH.shapes = r.shapes; $("#xh-code").value = r.code; $("#xh-notes").textContent = r.notes.join(" · ");
+        paint($("#xh-prev"), XH.shapes, XH.settings.themed, XH.zoom);
+      } catch (e) { $("#xh-err").textContent = "Couldn't build the code (" + e.message + ")"; }
+    }, 50);
+  }
+  $("#xh-copy").onclick = e => $("#xh-code").value && copy($("#xh-code").value, e.target);
+  $("#xh-load").onclick = async () => {
+    const code = $("#xh-import").value.trim(); $("#xh-err").textContent = "";
+    if (!code) return;
+    try {
+      const r = await fetch("/api/crosshair/decode", { method: "POST", headers: { "X-Token": TOKEN, "Content-Type": "application/json" },
+        body: JSON.stringify({ code, screen_height: H() }) });
+      const d = await r.json();
+      if (!r.ok) return $("#xh-err").textContent = "Couldn't load it: " + (d.error || r.status);
+      XH.selected = null; load(d.settings, d.code, d.shapes);
+      $("#xh-notes").textContent = [...d.notes, ...(d.unknown.length ? [`${d.unknown.length} setting(s) from a newer game version kept out`] : [])].join(" · ") || "Loaded. Tweak it, then copy.";
+    } catch (e) { $("#xh-err").textContent = "Couldn't read that code."; }
+  };
+  $$("#xh-zoom button").forEach(b => b.onclick = () => {
+    $$("#xh-zoom button").forEach(x => x.setAttribute("aria-pressed", x === b)); XH.zoom = +b.dataset.v;
+    if (XH.settings) paint($("#xh-prev"), XH.shapes, XH.settings.themed, XH.zoom);
+  });
+  $("#xh-import").addEventListener("keydown", e => { if (e.key === "Enter") $("#xh-load").click(); });
+  $$("#xh-bg button").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.v === "shot" && !XH.shot) return;
+    $$("#xh-bg button").forEach(x => x.setAttribute("aria-pressed", x === b)); XH.bg = b.dataset.v; paintAll();
+  }));
+
+  async function start() {
+    if (XH.started) return paintAll();
+    XH.started = true;
+    try {
+      const r = await api("/api/crosshair/presets");
+      XH.presets = r.presets; XH.params = r.params;
+      $("#xh-scale").textContent = `True pixel size at ${H()}p`;
+      if (H() !== 1080) {                 // presets come at 1080p; rescale them for this screen
+        await Promise.all(XH.presets.map(async p => { p.shapes = (await api("/api/crosshair/encode", { settings: p.settings, screen_height: H() })).shapes; }));
+      }
+      renderPresets(); renderForm();
+      const first = XH.presets[0]; XH.selected = first.id; load(first.settings, first.code, first.shapes);
+      $$("#xh-presets .xh-card").forEach(c => c.setAttribute("aria-current", c.dataset.id === first.id));
+      paintAll();
+    } catch (e) { XH.started = false; $("#xh-presets").innerHTML = '<div class="empty">Presets unavailable (' + esc(e.message) + ").</div>"; }
+    try {                                   // the user's own game as backdrop (newest calibration screenshot)
+      const r = await fetch("/crosshair/bg", { headers: { "X-Token": TOKEN } });
+      if (!r.ok) throw 0;
+      const img = new Image(); img.src = URL.createObjectURL(await r.blob()); await img.decode(); XH.shot = img;
+      const want = new URLSearchParams(location.hash.slice(1)).get("xbg");
+      if (want === "shot") $("#xh-shot").click();
+    } catch (e) { $("#xh-shot").disabled = true; $("#xh-shot").title = "Appears once the overlay has seen a match (it uses its calibration screenshot)."; $("#xh-shot").style.opacity = .45; }
+  }
+  $('#nav button[data-page="crosshair"]').addEventListener("click", start);
+  window.addEventListener("resize", () => XH.started && paintAll());
+  if ($("#p-crosshair").classList.contains("on")) start();
+})();
+</script>
+</body>
+</html>

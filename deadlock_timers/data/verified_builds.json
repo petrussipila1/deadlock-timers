@@ -1,0 +1,8 @@
+{
+ "waves": {
+  "build": 6890,
+  "policy": "2026-11-29a",
+  "checked_unix": 1796071188,
+  "how": "tools/wave_facts.py: convars + vdata + map entities, no drift"
+ }
+}

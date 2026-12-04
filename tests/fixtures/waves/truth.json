@@ -1,0 +1,105 @@
+{
+  "_doc": [
+    "Hand-checked trooper-dot truth for the 1080p calib screenshots (2026-11-28/29), minimap crops in minimaps.npz",
+    "(box (1507, 659)-(1893, 1045) of the full screenshot; px with max channel < 60 zeroed to keep the file small).",
+    "clock = HUD clock (floor, s); team = own team (0 Hidden King, 1 Archmother).",
+    "Per lane and side ('own' cream, 'enemy' red):",
+    "  ride   true = a wave string is visible on the zipline; false = none visible; null = not scored",
+    "         (inside / just out of the base, or under hero icons).",
+    "  ground [lo, hi] = furthest ground trooper of that side, distance from ITS base (world units, read off the",
+    "         zoomed crops); false = no ground trooper of that side visible on that lane; null = not scored",
+    "         (troopers merged into hero icons or the self marker: the detector cannot read them, by design).",
+    "Lanes on screen: team 1 (rotated map) Greenwich left / York right; team 0 York left / Greenwich right."
+  ],
+  "shots": {
+    "20261128_163734": {"team": 1, "clock": 375, "lanes": {
+      "Broadway": {"own": {"ride": false, "ground": false}, "enemy": {"ride": false, "ground": false}},
+      "Greenwich": {"own": {"ride": false, "ground": false}, "enemy": {"ride": false, "ground": false}},
+      "York": {"own": {"ride": false, "ground": false}, "enemy": {"ride": false, "ground": false}}}},
+    "20261128_164044": {"team": 1, "clock": 566, "lanes": {
+      "Broadway": {"own": {"ride": null, "ground": null}, "enemy": {"ride": true, "ground": false}},
+      "Greenwich": {"own": {"ride": true, "ground": false}, "enemy": {"ride": true, "ground": [20500, 21100]}},
+      "York": {"own": {"ride": true, "ground": [14700, 15100]}, "enemy": {"ride": true, "ground": false}}}},
+    "20261128_190045": {"team": 1, "clock": 39, "lanes": {
+      "Broadway": {"own": {"ride": false, "ground": null}, "enemy": {"ride": false, "ground": null}},
+      "Greenwich": {"own": {"ride": false, "ground": null}, "enemy": {"ride": false, "ground": null}},
+      "York": {"own": {"ride": false, "ground": null}, "enemy": {"ride": false, "ground": null}}}},
+    "20261128_190125": {"team": 1, "clock": 79, "lanes": {
+      "Broadway": {"own": {"ride": null, "ground": false}, "enemy": {"ride": null, "ground": false}},
+      "Greenwich": {"own": {"ride": null, "ground": false}, "enemy": {"ride": null, "ground": false}},
+      "York": {"own": {"ride": null, "ground": false}, "enemy": {"ride": null, "ground": false}}}},
+    "20261128_190205": {"team": 1, "clock": 119, "lanes": {
+      "Broadway": {"own": {"ride": null, "ground": null}, "enemy": {"ride": null, "ground": null}},
+      "Greenwich": {"own": {"ride": true, "ground": false}, "enemy": {"ride": true, "ground": false}},
+      "York": {"own": {"ride": true, "ground": false}, "enemy": {"ride": true, "ground": false}}}},
+    "20261128_211538": {"team": 1, "clock": 77, "lanes": {
+      "Broadway": {"own": {"ride": null, "ground": false}, "enemy": {"ride": null, "ground": false}},
+      "Greenwich": {"own": {"ride": null, "ground": false}, "enemy": {"ride": null, "ground": false}},
+      "York": {"own": {"ride": null, "ground": null}, "enemy": {"ride": null, "ground": false}}}},
+    "20261128_211644": {"team": 1, "clock": 142, "lanes": {
+      "Broadway": {"own": {"ride": true, "ground": false}, "enemy": {"ride": true, "ground": false}},
+      "Greenwich": {"own": {"ride": true, "ground": false}, "enemy": {"ride": null, "ground": false}},
+      "York": {"own": {"ride": true, "ground": false}, "enemy": {"ride": null, "ground": false}}}},
+    "20261128_211818": {"team": 1, "clock": 236, "lanes": {
+      "Broadway": {"own": {"ride": null, "ground": null}, "enemy": {"ride": true, "ground": false}},
+      "Greenwich": {"own": {"ride": null, "ground": null}, "enemy": {"ride": true, "ground": false}},
+      "York": {"own": {"ride": true, "ground": false}, "enemy": {"ride": null, "ground": null}}}},
+    "20261128_232719": {"team": 1, "clock": 35, "lanes": {
+      "Broadway": {"own": {"ride": false, "ground": null}, "enemy": {"ride": false, "ground": null}},
+      "Greenwich": {"own": {"ride": false, "ground": [14500, 15000]}, "enemy": {"ride": false, "ground": [15300, 15800]}},
+      "York": {"own": {"ride": false, "ground": null}, "enemy": {"ride": false, "ground": null}}}},
+    "20261128_232824": {"team": 1, "clock": 99, "lanes": {
+      "Broadway": {"own": {"ride": false, "ground": null}, "enemy": {"ride": false, "ground": null}},
+      "Greenwich": {"own": {"ride": false, "ground": null}, "enemy": {"ride": false, "ground": null}},
+      "York": {"own": {"ride": false, "ground": null}, "enemy": {"ride": false, "ground": [14300, 14900]}}}},
+    "20261128_232936": {"team": 1, "clock": 172, "lanes": {
+      "Broadway": {"own": {"ride": null, "ground": false}, "enemy": {"ride": null, "ground": false}},
+      "Greenwich": {"own": {"ride": true, "ground": false}, "enemy": {"ride": true, "ground": false}},
+      "York": {"own": {"ride": true, "ground": false}, "enemy": {"ride": true, "ground": null}}}},
+    "20261128_233039": {"team": 1, "clock": 235, "lanes": {
+      "Broadway": {"own": {"ride": null, "ground": null}, "enemy": {"ride": true, "ground": false}},
+      "Greenwich": {"own": {"ride": true, "ground": false}, "enemy": {"ride": true, "ground": false}},
+      "York": {"own": {"ride": true, "ground": false}, "enemy": {"ride": true, "ground": false}}}},
+    "20261128_233208": {"team": 1, "clock": 324, "lanes": {
+      "Broadway": {"own": {"ride": null, "ground": null}, "enemy": {"ride": null, "ground": null}},
+      "Greenwich": {"own": {"ride": true, "ground": false}, "enemy": {"ride": true, "ground": false}},
+      "York": {"own": {"ride": true, "ground": false}, "enemy": {"ride": true, "ground": false}}}},
+    "20261129_003128": {"team": 0, "clock": 19, "lanes": {
+      "Broadway": {"own": {"ride": null, "ground": false}, "enemy": {"ride": null, "ground": false}},
+      "Greenwich": {"own": {"ride": null, "ground": false}, "enemy": {"ride": null, "ground": false}},
+      "York": {"own": {"ride": null, "ground": false}, "enemy": {"ride": null, "ground": false}}}},
+    "20261129_003229": {"team": 0, "clock": 80, "lanes": {
+      "Broadway": {"own": {"ride": null, "ground": false}, "enemy": {"ride": null, "ground": false}},
+      "Greenwich": {"own": {"ride": null, "ground": false}, "enemy": {"ride": null, "ground": false}},
+      "York": {"own": {"ride": null, "ground": false}, "enemy": {"ride": null, "ground": false}}}},
+    "20261129_003340": {"team": 0, "clock": 151, "lanes": {
+      "Broadway": {"own": {"ride": null, "ground": null}, "enemy": {"ride": null, "ground": null}},
+      "Greenwich": {"own": {"ride": true, "ground": false}, "enemy": {"ride": null, "ground": null}},
+      "York": {"own": {"ride": null, "ground": null}, "enemy": {"ride": true, "ground": false}}}},
+    "20261129_003444": {"team": 0, "clock": 214, "lanes": {
+      "Broadway": {"own": {"ride": false, "ground": null}, "enemy": {"ride": false, "ground": null}},
+      "Greenwich": {"own": {"ride": false, "ground": false}, "enemy": {"ride": false, "ground": false}},
+      "York": {"own": {"ride": null, "ground": [13200, 13900]}, "enemy": {"ride": false, "ground": null}}}},
+    "20261129_003546": {"team": 0, "clock": 276, "lanes": {
+      "Broadway": {"own": {"ride": false, "ground": null}, "enemy": {"ride": false, "ground": null}},
+      "Greenwich": {"own": {"ride": false, "ground": [15100, 15700]}, "enemy": {"ride": false, "ground": false}},
+      "York": {"own": {"ride": false, "ground": false}, "enemy": {"ride": false, "ground": [15000, 15600]}}}},
+    "20261129_005035": {"team": 0, "clock": 20, "lanes": {
+      "Broadway": {"own": {"ride": true, "ground": false}, "enemy": {"ride": true, "ground": false}},
+      "Greenwich": {"own": {"ride": true, "ground": false}, "enemy": {"ride": true, "ground": false}},
+      "York": {"own": {"ride": true, "ground": false}, "enemy": {"ride": true, "ground": false}}}},
+    "20261129_005234": {"team": 0, "clock": 138, "lanes": {
+      "Broadway": {"own": {"ride": null, "ground": null}, "enemy": {"ride": null, "ground": null}},
+      "Greenwich": {"own": {"ride": null, "ground": null}, "enemy": {"ride": null, "ground": null}},
+      "York": {"own": {"ride": null, "ground": false}, "enemy": {"ride": null, "ground": null}}}},
+    "20261129_005341": {"team": 0, "clock": 206, "lanes": {
+      "Broadway": {"own": {"ride": true, "ground": false}, "enemy": {"ride": true, "ground": false}},
+      "Greenwich": {"own": {"ride": true, "ground": false}, "enemy": {"ride": true, "ground": false}},
+      "York": {"own": {"ride": true, "ground": null}, "enemy": {"ride": true, "ground": [14800, 15300]}}}},
+    "20261129_005525": {"team": 0, "clock": 310, "lanes": {
+      "Broadway": {"own": {"ride": false, "ground": null}, "enemy": {"ride": false, "ground": null}},
+      "Greenwich": {"own": {"ride": false, "ground": null}, "enemy": {"ride": false, "ground": false}},
+      "York": {"own": {"ride": false, "ground": [15000, 15500]}, "enemy": {"ride": false, "ground": false}}}}
+  },
+  "no_match": ["20261128_195806", "20261128_200238", "20261129_005934"]
+}

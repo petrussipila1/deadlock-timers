@@ -1,0 +1,189 @@
+# Build + publish a GitHub Release: Windows installer (IExpress; zip-only fallback), full bundle zip,
+# update payload zip (app code only) and manifest.json (sha256 per asset). Launchers poll
+# releases/latest and install the payload (deadlock_timers/launcher.py, source github_release).
+name: release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["**.md", "docs/**", "graphify-out/**"]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: "commit to release"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+      exists: ${{ steps.ver.outputs.exists }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip numpy
+
+      - name: Launcher names this repo
+        run: |
+          python - <<'PY'
+          import os, sys
+          sys.path.insert(0, ".")
+          from deadlock_timers.launcher import RELEASE_REPO
+          repo = os.environ["GITHUB_REPOSITORY"]
+          if (RELEASE_REPO or "").lower() != repo.lower():
+              sys.exit(f"launcher.RELEASE_REPO is {RELEASE_REPO!r}, this repo is {repo!r}: installs from this "
+                       "release could never update. Set it (docs/RELEASING.md) and push again.")
+          print(f"RELEASE_REPO ok: {RELEASE_REPO}")
+          PY
+
+      - name: Unit tests
+        run: python -m unittest discover -s tests
+
+      - name: Version and tag
+        id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          IS_CALL: ${{ inputs.ref && 'true' || 'false' }}
+        run: |
+          v=$(git rev-parse HEAD)
+          if [ "$REF_TYPE" = "tag" ] && [ "$IS_CALL" != "true" ]; then tag="$REF_NAME"; else tag="b-${v:0:12}"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"; echo "release $tag already exists - nothing to do"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: test
+    if: needs.test.outputs.exists != 'true'
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.test.outputs.version }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+
+      - name: Install bundle dependencies
+        run: python -m pip install --upgrade pip pillow numpy pywin32
+
+      - name: IExpress available?
+        id: iexpress
+        shell: pwsh
+        run: |
+          $ok = Test-Path "C:\Windows\System32\iexpress.exe"
+          "available=$($ok.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          if (-not $ok) { Write-Output "::warning::iexpress.exe missing on this runner - zip-only release (no Setup.exe)" }
+
+      - name: Build installer, bundle, payload, manifest
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.test.outputs.version }}
+          IEXPRESS: ${{ steps.iexpress.outputs.available }}
+        run: |
+          $extra = @()
+          if ($env:IEXPRESS -ne "true") { $extra += "--zip-only" }
+          python tools/build_dist.py --release dist/release --version $env:VERSION @extra
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Smoke-test the bundled runtime
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem dist/release/DeadlockTimers-*.zip | Where-Object { $_.Name -ne "DeadlockTimers-update.zip" } | Select-Object -First 1
+          $t = Join-Path $env:RUNNER_TEMP "bundle"
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath $t -Force
+          Push-Location $t
+          & .\runtime\python.exe -c "import deadlock_timers.overlay, deadlock_timers.app, deadlock_timers.engine, deadlock_timers.rules, deadlock_timers.launcher, PIL, numpy, win32com; print('bundle ok')"
+          $code = $LASTEXITCODE
+          Pop-Location
+          exit $code
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-assets
+          path: dist/release/
+          if-no-files-found: error
+
+  publish:
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    concurrency:
+      group: release-publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.test.outputs.version }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-assets
+          path: release
+
+      - name: Verify manifest against the files
+        env:
+          VERSION: ${{ needs.test.outputs.version }}
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, sys
+          from pathlib import Path
+          sys.path.insert(0, ".")
+          from deadlock_timers.launcher import LAUNCHER_API, validate_manifest
+          m = json.loads(Path("release/manifest.json").read_text())
+          bad = validate_manifest(m)
+          if m.get("version") != os.environ["VERSION"]:
+              bad.append(f"manifest version {m.get('version')} != {os.environ['VERSION']}")
+          if m.get("min_launcher", 0) > LAUNCHER_API:
+              bad.append("min_launcher above this launcher's API")
+          for name, a in (m.get("assets") or {}).items():
+              f = Path("release") / name
+              if not f.exists() or hashlib.sha256(f.read_bytes()).hexdigest() != a["sha256"]:
+                  bad.append(f"{name}: missing or sha256 mismatch")
+          if bad:
+              sys.exit("manifest check failed: " + "; ".join(bad))
+          print("manifest ok:", ", ".join(sorted(m["assets"])))
+          PY
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.test.outputs.tag }}
+          VERSION: ${{ needs.test.outputs.version }}
+        run: |
+          build=$(python -c "import json;print(json.load(open('deadlock_timers/data/gamedata.json')).get('client_version'))")
+          notes="Deadlock Timers ${VERSION:0:8} - game data build ${build}.
+          New install: download DeadlockTimersSetup.exe (or the DeadlockTimers-*.zip bundle if no Setup.exe is attached).
+          Installed copies update themselves (Control center -> Update ready -> restart)."
+          gh release create "$TAG" release/* --repo "$GITHUB_REPOSITORY" --target "$VERSION" \
+            --title "Deadlock Timers ${VERSION:0:8} (build ${build})" --notes "$notes" --latest

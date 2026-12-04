@@ -1,0 +1,1998 @@
+{
+ "version": "research-2026-11-29",
+ "game_build": 6882,
+ "data_dir": "data/raw",
+ "generated": "2026-11-28",
+ "confidence_rule": "only facts with confidence >= medium; everything else under unresolved",
+ "investment": {
+  "confidence": "high",
+  "model": "step function; bonus = bonus_cumulative[max i: held_cost[cat] >= thresholds[i]], else 0",
+  "held_cost": "sum of cost of items currently held whose item_slot_type == cat (sold items removed; consumed components removed)",
+  "categories": {
+   "weapon": {
+    "unit": "weapon_damage_pct",
+    "applies_to": "percent added to Weapon Damage (assumed additive with item Weapon Damage %; unverified)",
+    "thresholds": [
+     800,
+     1600,
+     2400,
+     3200,
+     4800,
+     6400,
+     8000,
+     11200,
+     16000,
+     22400,
+     28800
+    ],
+    "bonus_cumulative": [
+     9.0,
+     12.0,
+     15.0,
+     18.0,
+     46.0,
+     54.0,
+     62.0,
+     74.0,
+     86.0,
+     100.0,
+     115.0
+    ],
+    "percent_on_graph_ui_only": [
+     7.0,
+     7.0,
+     8.0,
+     8.0,
+     9.0,
+     9.0,
+     10.0,
+     10.0,
+     10.0,
+     11.0,
+     11.0
+    ]
+   },
+   "vitality": {
+    "unit": "base_health_pct",
+    "applies_to": "percent of BASE max health = starting max_health + boons*hp_per_boon (excludes item bonus HP per wiki Max_Health formula)",
+    "thresholds": [
+     800,
+     1600,
+     2400,
+     3200,
+     4800,
+     6400,
+     8000,
+     11200,
+     16000,
+     22400,
+     28800
+    ],
+    "bonus_cumulative": [
+     9.0,
+     12.0,
+     15.0,
+     20.0,
+     38.0,
+     42.0,
+     46.0,
+     50.0,
+     54.0,
+     60.0,
+     66.0
+    ],
+    "percent_on_graph_ui_only": [
+     7.0,
+     7.0,
+     8.0,
+     8.0,
+     9.0,
+     9.0,
+     10.0,
+     10.0,
+     10.0,
+     11.0,
+     11.0
+    ]
+   },
+   "spirit": {
+    "unit": "spirit_power_flat",
+    "applies_to": "flat Spirit Power",
+    "thresholds": [
+     800,
+     1600,
+     2400,
+     3200,
+     4800,
+     6400,
+     8000,
+     11200,
+     16000,
+     22400,
+     28800
+    ],
+    "bonus_cumulative": [
+     7.0,
+     11.0,
+     15.0,
+     19.0,
+     38.0,
+     45.0,
+     52.0,
+     59.0,
+     66.0,
+     75.0,
+     100.0
+    ],
+    "percent_on_graph_ui_only": [
+     7.0,
+     7.0,
+     8.0,
+     8.0,
+     9.0,
+     9.0,
+     10.0,
+     10.0,
+     10.0,
+     11.0,
+     11.0
+    ]
+   }
+  },
+  "spike_4800": {
+   "weapon_pts": 28,
+   "spirit_sp": 19,
+   "vitality_pts": 18,
+   "souls_for_step": 1600
+  },
+  "late_spirit_spike_28800": {
+   "spirit_sp": 25,
+   "souls_for_step": 6400
+  },
+  "cap": 28800,
+  "identical_for_all_selectable_heroes": true,
+  "source": "assets_heroes.json cost_bonuses; Steam/forum patch 03-21-2026 (% base hp), 04-30-2026, 05-22-2026; deadlock.wiki/Items"
+ },
+ "tiers": {
+  "confidence": "high",
+  "price_per_tier": [
+   0,
+   800,
+   1600,
+   3200,
+   6400,
+   9999
+  ],
+  "normal_mode_tiers": [
+   1,
+   2,
+   3,
+   4
+  ],
+  "tier5_street_brawl_only": [
+   "Celestial Blessing",
+   "Cloak of Opportunity",
+   "Electric Slippers",
+   "Eternal Gift",
+   "Frostbite Charm",
+   "Haunting Shot",
+   "Infinite Rounds",
+   "Mystic Conduit",
+   "Mystical Piano",
+   "Nullification Burst",
+   "Omnicharge Signet",
+   "Prism Blast",
+   "Runed Gauntlets",
+   "Seraphim Wings",
+   "Shadow Strike",
+   "Shrink Ray",
+   "Unstable Concoction"
+  ],
+  "corruption_price_per_tier": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "corrupted_items_normal_mode": false,
+  "counts_normal": {
+   "total": 156,
+   "actives": 44
+  },
+  "item_filter": "type=='upgrade' and shopable and disabled is not True and item_tier<=4 (assert count==156 for build 6882)"
+ },
+ "components": {
+  "confidence": "high",
+  "rule": "marginal cost = cost(parent) - sum(cost of held components); component consumed, slot freed, no soul loss",
+  "edges": [
+   {
+    "parent": "Cultist Sacrifice",
+    "component": "Monster Rounds",
+    "parent_slot": "weapon",
+    "component_slot": "weapon",
+    "cross_category": false
+   },
+   {
+    "parent": "Capacitor",
+    "component": "Tesla Bullets",
+    "parent_slot": "weapon",
+    "component_slot": "weapon",
+    "cross_category": false
+   },
+   {
+    "parent": "Opening Rounds",
+    "component": "High-Velocity Rounds",
+    "parent_slot": "weapon",
+    "component_slot": "weapon",
+    "cross_category": false
+   },
+   {
+    "parent": "Weighted Shots",
+    "component": "Slowing Bullets",
+    "parent_slot": "weapon",
+    "component_slot": "weapon",
+    "cross_category": false
+   },
+   {
+    "parent": "Sharpshooter",
+    "component": "Long Range",
+    "parent_slot": "weapon",
+    "component_slot": "weapon",
+    "cross_category": false
+   },
+   {
+    "parent": "Sharpshooter",
+    "component": "High-Velocity Rounds",
+    "parent_slot": "weapon",
+    "component_slot": "weapon",
+    "cross_category": false
+   },
+   {
+    "parent": "Headhunter",
+    "component": "Headshot Booster",
+    "parent_slot": "weapon",
+    "component_slot": "weapon",
+    "cross_category": false
+   },
+   {
+    "parent": "Spirit Rend",
+    "component": "Spirit Shredder",
+    "parent_slot": "weapon",
+    "component_slot": "weapon",
+    "cross_category": false
+   },
+   {
+    "parent": "Crippling Headshot",
+    "component": "Weakening Headshot",
+    "parent_slot": "weapon",
+    "component_slot": "weapon",
+    "cross_category": false
+   },
+   {
+    "parent": "Point Blank",
+    "component": "Close Quarters",
+    "parent_slot": "weapon",
+    "component_slot": "weapon",
+    "cross_category": false
+   },
+   {
+    "parent": "Fortitude",
+    "component": "Extra Health",
+    "parent_slot": "vitality",
+    "component_slot": "vitality",
+    "cross_category": false
+   },
+   {
+    "parent": "Leech",
+    "component": "Bullet Lifesteal",
+    "parent_slot": "vitality",
+    "component_slot": "vitality",
+    "cross_category": false
+   },
+   {
+    "parent": "Leech",
+    "component": "Spirit Lifesteal",
+    "parent_slot": "vitality",
+    "component_slot": "vitality",
+    "cross_category": false
+   },
+   {
+    "parent": "Trophy Collector",
+    "component": "Sprint Boots",
+    "parent_slot": "vitality",
+    "component_slot": "vitality",
+    "cross_category": false
+   },
+   {
+    "parent": "Enduring Speed",
+    "component": "Sprint Boots",
+    "parent_slot": "vitality",
+    "component_slot": "vitality",
+    "cross_category": false
+   },
+   {
+    "parent": "Stamina Mastery",
+    "component": "Extra Stamina",
+    "parent_slot": "vitality",
+    "component_slot": "vitality",
+    "cross_category": false
+   },
+   {
+    "parent": "Weapon Shielding",
+    "component": "Grit",
+    "parent_slot": "vitality",
+    "component_slot": "vitality",
+    "cross_category": false
+   },
+   {
+    "parent": "Spirit Shielding",
+    "component": "Grit",
+    "parent_slot": "vitality",
+    "component_slot": "vitality",
+    "cross_category": false
+   },
+   {
+    "parent": "Improved Spirit",
+    "component": "Extra Spirit",
+    "parent_slot": "spirit",
+    "component_slot": "spirit",
+    "cross_category": false
+   },
+   {
+    "parent": "Spiritual Overflow",
+    "component": "Spirit Lifesteal",
+    "parent_slot": "weapon",
+    "component_slot": "vitality",
+    "cross_category": true
+   },
+   {
+    "parent": "Greater Expansion",
+    "component": "Mystic Expansion",
+    "parent_slot": "spirit",
+    "component_slot": "spirit",
+    "cross_category": false
+   },
+   {
+    "parent": "Tankbuster",
+    "component": "Mystic Burst",
+    "parent_slot": "spirit",
+    "component_slot": "spirit",
+    "cross_category": false
+   },
+   {
+    "parent": "Escalating Exposure",
+    "component": "Mystic Vulnerability",
+    "parent_slot": "spirit",
+    "component_slot": "spirit",
+    "cross_category": false
+   },
+   {
+    "parent": "Rapid Recharge",
+    "component": "Extra Charge",
+    "parent_slot": "spirit",
+    "component_slot": "spirit",
+    "cross_category": false
+   },
+   {
+    "parent": "Superior Cooldown",
+    "component": "Compress Cooldown",
+    "parent_slot": "spirit",
+    "component_slot": "spirit",
+    "cross_category": false
+   },
+   {
+    "parent": "Transcendent Cooldown",
+    "component": "Superior Cooldown",
+    "parent_slot": "spirit",
+    "component_slot": "spirit",
+    "cross_category": false
+   },
+   {
+    "parent": "Focus Lens",
+    "component": "Spirit Sap",
+    "parent_slot": "spirit",
+    "component_slot": "spirit",
+    "cross_category": false
+   },
+   {
+    "parent": "Disarming Hex",
+    "component": "Rusted Barrel",
+    "parent_slot": "spirit",
+    "component_slot": "spirit",
+    "cross_category": false
+   },
+   {
+    "parent": "Rescue Beam",
+    "component": "Healing Rite",
+    "parent_slot": "vitality",
+    "component_slot": "vitality",
+    "cross_category": false
+   },
+   {
+    "parent": "Vortex Web",
+    "component": "Slowing Hex",
+    "parent_slot": "spirit",
+    "component_slot": "spirit",
+    "cross_category": false
+   },
+   {
+    "parent": "Shadow Weave",
+    "component": "Sprint Boots",
+    "parent_slot": "weapon",
+    "component_slot": "vitality",
+    "cross_category": true
+   },
+   {
+    "parent": "Healing Nova",
+    "component": "Healing Rite",
+    "parent_slot": "vitality",
+    "component_slot": "vitality",
+    "cross_category": false
+   },
+   {
+    "parent": "Infuser",
+    "component": "Spirit Lifesteal",
+    "parent_slot": "vitality",
+    "component_slot": "vitality",
+    "cross_category": false
+   },
+   {
+    "parent": "Guardian Ward",
+    "component": "Grit",
+    "parent_slot": "vitality",
+    "component_slot": "vitality",
+    "cross_category": false
+   },
+   {
+    "parent": "Divine Barrier",
+    "component": "Guardian Ward",
+    "parent_slot": "vitality",
+    "component_slot": "vitality",
+    "cross_category": false
+   },
+   {
+    "parent": "Kinetic Dash",
+    "component": "Extra Stamina",
+    "parent_slot": "weapon",
+    "component_slot": "vitality",
+    "cross_category": true
+   },
+   {
+    "parent": "Arcane Surge",
+    "component": "Extra Stamina",
+    "parent_slot": "spirit",
+    "component_slot": "vitality",
+    "cross_category": true
+   },
+   {
+    "parent": "Unstoppable",
+    "component": "Debuff Reducer",
+    "parent_slot": "vitality",
+    "component_slot": "vitality",
+    "cross_category": false
+   },
+   {
+    "parent": "Colossus",
+    "component": "Extra Health",
+    "parent_slot": "vitality",
+    "component_slot": "vitality",
+    "cross_category": false
+   },
+   {
+    "parent": "Arctic Blast",
+    "component": "Cold Front",
+    "parent_slot": "spirit",
+    "component_slot": "spirit",
+    "cross_category": false
+   },
+   {
+    "parent": "Superior Duration",
+    "component": "Duration Extender",
+    "parent_slot": "spirit",
+    "component_slot": "spirit",
+    "cross_category": false
+   },
+   {
+    "parent": "Fury Trance",
+    "component": "Bullet Lifesteal",
+    "parent_slot": "vitality",
+    "component_slot": "vitality",
+    "cross_category": false
+   },
+   {
+    "parent": "Vampiric Burst",
+    "component": "Bullet Lifesteal",
+    "parent_slot": "vitality",
+    "component_slot": "vitality",
+    "cross_category": false
+   },
+   {
+    "parent": "Lifestrike",
+    "component": "Melee Lifesteal",
+    "parent_slot": "vitality",
+    "component_slot": "vitality",
+    "cross_category": false
+   },
+   {
+    "parent": "Spirit Snatch",
+    "component": "Spirit Strike",
+    "parent_slot": "spirit",
+    "component_slot": "spirit",
+    "cross_category": false
+   },
+   {
+    "parent": "Crushing Fists",
+    "component": "Melee Charge",
+    "parent_slot": "weapon",
+    "component_slot": "weapon",
+    "cross_category": false
+   },
+   {
+    "parent": "Radiant Regeneration",
+    "component": "Mystic Regeneration",
+    "parent_slot": "spirit",
+    "component_slot": "spirit",
+    "cross_category": false
+   },
+   {
+    "parent": "Boundless Spirit",
+    "component": "Improved Spirit",
+    "parent_slot": "spirit",
+    "component_slot": "spirit",
+    "cross_category": false
+   },
+   {
+    "parent": "Burst Fire",
+    "component": "Rapid Rounds",
+    "parent_slot": "weapon",
+    "component_slot": "weapon",
+    "cross_category": false
+   },
+   {
+    "parent": "Surge of Power",
+    "component": "Extra Spirit",
+    "parent_slot": "spirit",
+    "component_slot": "spirit",
+    "cross_category": false
+   },
+   {
+    "parent": "Mercurial Magnum",
+    "component": "Quicksilver Reload",
+    "parent_slot": "spirit",
+    "component_slot": "spirit",
+    "cross_category": false
+   },
+   {
+    "parent": "Escalating Resilience",
+    "component": "Extended Magazine",
+    "parent_slot": "weapon",
+    "component_slot": "weapon",
+    "cross_category": false
+   },
+   {
+    "parent": "Swift Striker",
+    "component": "Rapid Rounds",
+    "parent_slot": "weapon",
+    "component_slot": "weapon",
+    "cross_category": false
+   },
+   {
+    "parent": "Reactive Barrier",
+    "component": "Grit",
+    "parent_slot": "vitality",
+    "component_slot": "vitality",
+    "cross_category": false
+   },
+   {
+    "parent": "Indomitable",
+    "component": "Reactive Barrier",
+    "parent_slot": "vitality",
+    "component_slot": "vitality",
+    "cross_category": false
+   },
+   {
+    "parent": "Titanic Magazine",
+    "component": "Extended Magazine",
+    "parent_slot": "weapon",
+    "component_slot": "weapon",
+    "cross_category": false
+   },
+   {
+    "parent": "Lightning Scroll",
+    "component": "Mystic Slow",
+    "parent_slot": "spirit",
+    "component_slot": "spirit",
+    "cross_category": false
+   },
+   {
+    "parent": "Healing Tempo",
+    "component": "Healing Booster",
+    "parent_slot": "vitality",
+    "component_slot": "vitality",
+    "cross_category": false
+   },
+   {
+    "parent": "Armor Piercer",
+    "component": "High-Velocity Rounds",
+    "parent_slot": "weapon",
+    "component_slot": "weapon",
+    "cross_category": false
+   },
+   {
+    "parent": "Spellbreaker",
+    "component": "Debuff Reducer",
+    "parent_slot": "vitality",
+    "component_slot": "vitality",
+    "cross_category": false
+   },
+   {
+    "parent": "Juggernaut",
+    "component": "Enduring Speed",
+    "parent_slot": "vitality",
+    "component_slot": "vitality",
+    "cross_category": false
+   },
+   {
+    "parent": "Express Shot",
+    "component": "High-Velocity Rounds",
+    "parent_slot": "weapon",
+    "component_slot": "weapon",
+    "cross_category": false
+   },
+   {
+    "parent": "Ballistic Enchantment",
+    "component": "Mystic Expansion",
+    "parent_slot": "weapon",
+    "component_slot": "spirit",
+    "cross_category": true
+   }
+  ],
+  "n_edges": 63,
+  "n_parents": 61,
+  "cross_category_note": "5 cross-category edges: component cost assumed to leave its category, parent full cost counted in parent category (held-item model; UNVERIFIED, sandbox check)"
+ },
+ "slots": {
+  "confidence": "medium",
+  "base_universal_slots": 9,
+  "flex_slots": 3,
+  "flex_unlock": "one per enemy Walker destroyed (1/2/3)",
+  "max_total": 12,
+  "max_active_items": 4,
+  "source": "Steam 11-21-2025 (stale date, no later change found through 11-27-2026); deadlock.wiki/Flex_Slots; SteamDB 2026-11-11",
+  "data_field_unexplained": "item_slot_info.max_purchases_for_tier=[6,6,6] (meaning unknown, ignore)"
+ },
+ "sell": {
+  "confidence": "medium",
+  "refund_fraction": 0.5,
+  "full_refund_condition": "sold before leaving the shop area where bought",
+  "investment_removed_on_sell": true,
+  "source": "deadlock.wiki/Items, /Shop (undated); SteamDB 2026-11-11; no 2026 patch note changes it",
+  "note": "API item-stats sell rate counts component consumption as sold; true sell (not upgrade) fraction of T1 ~13% high-rank; dead-end T1 sold 65-90%"
+ },
+ "levels": {
+  "confidence": "high",
+  "net_worth_rule": "net_worth threshold = required_gold + 600 starting souls; driven by souls earned not spent",
+  "levels": [
+   {
+    "level": 1,
+    "net_worth": 600,
+    "required_gold_raw": 0,
+    "grants": [
+     "ability_unlock"
+    ]
+   },
+   {
+    "level": 2,
+    "net_worth": 800,
+    "required_gold_raw": 200,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 3,
+    "net_worth": 1100,
+    "required_gold_raw": 500,
+    "grants": [
+     "ability_unlock"
+    ]
+   },
+   {
+    "level": 4,
+    "net_worth": 1500,
+    "required_gold_raw": 900,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 5,
+    "net_worth": 2000,
+    "required_gold_raw": 1400,
+    "grants": [
+     "ability_unlock"
+    ]
+   },
+   {
+    "level": 6,
+    "net_worth": 2600,
+    "required_gold_raw": 2000,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 7,
+    "net_worth": 3200,
+    "required_gold_raw": 2600,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 8,
+    "net_worth": 3800,
+    "required_gold_raw": 3200,
+    "grants": [
+     "ability_unlock"
+    ]
+   },
+   {
+    "level": 9,
+    "net_worth": 4500,
+    "required_gold_raw": 3900,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 10,
+    "net_worth": 5200,
+    "required_gold_raw": 4600,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 11,
+    "net_worth": 5900,
+    "required_gold_raw": 5300,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 12,
+    "net_worth": 6600,
+    "required_gold_raw": 6000,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 13,
+    "net_worth": 7400,
+    "required_gold_raw": 6800,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 14,
+    "net_worth": 8200,
+    "required_gold_raw": 7600,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 15,
+    "net_worth": 9000,
+    "required_gold_raw": 8400,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 16,
+    "net_worth": 9800,
+    "required_gold_raw": 9200,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 17,
+    "net_worth": 10700,
+    "required_gold_raw": 10100,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 18,
+    "net_worth": 11600,
+    "required_gold_raw": 11000,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 19,
+    "net_worth": 12500,
+    "required_gold_raw": 11900,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 20,
+    "net_worth": 13400,
+    "required_gold_raw": 12800,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 21,
+    "net_worth": 14400,
+    "required_gold_raw": 13800,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 22,
+    "net_worth": 15500,
+    "required_gold_raw": 14900,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 23,
+    "net_worth": 16700,
+    "required_gold_raw": 16100,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 24,
+    "net_worth": 18000,
+    "required_gold_raw": 17400,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 25,
+    "net_worth": 19500,
+    "required_gold_raw": 18900,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 26,
+    "net_worth": 21200,
+    "required_gold_raw": 20600,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 27,
+    "net_worth": 23100,
+    "required_gold_raw": 22500,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 28,
+    "net_worth": 25200,
+    "required_gold_raw": 24600,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 29,
+    "net_worth": 27500,
+    "required_gold_raw": 26900,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 30,
+    "net_worth": 30000,
+    "required_gold_raw": 29400,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 31,
+    "net_worth": 32700,
+    "required_gold_raw": 32100,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 32,
+    "net_worth": 35600,
+    "required_gold_raw": 35000,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 33,
+    "net_worth": 38700,
+    "required_gold_raw": 38100,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 34,
+    "net_worth": 42000,
+    "required_gold_raw": 41400,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 35,
+    "net_worth": 45500,
+    "required_gold_raw": 44900,
+    "grants": [
+     "ability_point"
+    ]
+   },
+   {
+    "level": 36,
+    "net_worth": 49200,
+    "required_gold_raw": 48600,
+    "grants": [
+     "ability_point"
+    ]
+   }
+  ],
+  "ability_unlock_net_worth": [
+   600,
+   1100,
+   2000,
+   3800
+  ],
+  "ultimate_earliest_net_worth": 3800,
+  "ability_points_total": 32,
+  "ability_point_costs_per_tier": [
+   1,
+   2,
+   5
+  ],
+  "max_level_net_worth": 49200,
+  "ap_refund": "right-click within 10 s if not cast (09-29-2026 CNS)",
+  "source": "assets_heroes.json level_info (offset verified on 4,706/4,800 players); deadlock.wiki/Boons"
+ },
+ "net_worth_curve_avg": {
+  "confidence": "high",
+  "source": "api player-performance-curve resolution=0 since 2026-11-26 (~3.3M samples), queried 2026-11-28",
+  "minutes_to_nw": {
+   "3": 1800,
+   "6": 3600,
+   "9": 6100,
+   "12": 8900,
+   "20": 17700,
+   "30": 31000,
+   "40": 45500
+  },
+  "oracle_plus_badge81": {
+   "3": 1854,
+   "6": 3891,
+   "9": 6687,
+   "12": 9894,
+   "15": 13410,
+   "20": 19530,
+   "25": 26346,
+   "30": 33358,
+   "35": 40421,
+   "40": 47708
+  },
+  "sd_frac_of_mean": 0.14,
+  "note": "post-40 min survivorship bias; refresh per patch"
+ },
+ "spike_timing": {
+  "confidence": "high",
+  "first_4800_any_category_minutes": {
+   "high_badge90": {
+    "p10": 7.8,
+    "p25": 8.8,
+    "p50": 10.1,
+    "p75": 11.6,
+    "p90": 13.3
+   },
+   "mid_badge50_76": {
+    "p50": 10.9
+   },
+   "low_badge0_46": {
+    "p10": 8.6,
+    "p25": 9.9,
+    "p50": 11.7,
+    "p75": 13.6,
+    "p90": 15.4
+   }
+  },
+  "nw_at_first_4800_high": {
+   "p25": 6600,
+   "p50": 7800,
+   "p75": 9300
+  },
+  "first_t3_ability_min_high_p50": 10.9,
+  "gap_3200_to_4800_min_median": 1.4,
+  "source": "api matches/metadata 1200 matches from 2026-11-27, ~14.3k player-games"
+ },
+ "effect_taxonomy": {
+  "confidence": "high",
+  "source": "assets_items.json properties/tooltips build 6882",
+  "tags": {
+   "anti_heal": [
+    "Healbane",
+    "Toxic Bullets",
+    "Decay",
+    "Spirit Burn",
+    "Crippling Headshot",
+    "Inhibitor"
+   ],
+   "lifesteal": [
+    "Bullet Lifesteal",
+    "Spirit Lifesteal",
+    "Active Reload",
+    "Spirit Shredder",
+    "Spirit Rend",
+    "Fury Trance",
+    "Frenzy",
+    "Leech",
+    "Infuser",
+    "Vampiric Burst",
+    "Spiritual Overflow",
+    "Mystic Reverb"
+   ],
+   "heal_amp": [
+    "Healing Booster",
+    "Healing Tempo"
+   ],
+   "burst_heal": [
+    "Healing Rite",
+    "Healing Nova",
+    "Rescue Beam",
+    "Restorative Locket",
+    "Radiant Regeneration",
+    "Melee Lifesteal",
+    "Lifestrike",
+    "Restorative Shot",
+    "Headhunter",
+    "Veil Walker",
+    "Counterspell",
+    "Dispel Magic"
+   ],
+   "bullet_resist": [
+    "Bullet Resilience",
+    "Battle Vest",
+    "Weapon Shielding",
+    "Colossus",
+    "Warp Stone",
+    "Metal Skin",
+    "Plated Armor"
+   ],
+   "spirit_resist": [
+    "Scourge",
+    "Fury Trance",
+    "Spirit Resilience",
+    "Ethereal Shift",
+    "Witchmail",
+    "Enchanter's Emblem",
+    "Spellbreaker",
+    "Escalating Exposure",
+    "Spirit Shielding"
+   ],
+   "melee_resist": [
+    "Juggernaut",
+    "Point Blank",
+    "Torment Pulse",
+    "Close Quarters",
+    "Rebuttal"
+   ],
+   "bullet_shred": [
+    "Crippling Headshot",
+    "Disarming Hex",
+    "Weakening Headshot",
+    "Bullet Resist Shredder",
+    "Hollow Point",
+    "Hunter's Aura",
+    "Rusted Barrel",
+    "Alchemical Fire",
+    "Stalker",
+    "Crushing Fists"
+   ],
+   "spirit_shred": [
+    "Crippling Headshot",
+    "Spirit Snatch",
+    "Spirit Sap",
+    "Focus Lens",
+    "Mystic Vulnerability",
+    "Spirit Shredder",
+    "Spirit Rend",
+    "Escalating Exposure",
+    "Spirit Strike"
+   ],
+   "resist_ignore": [
+    "Armor Piercer",
+    "Tankbuster"
+   ],
+   "enemy_damage_debuff": [
+    "Inhibitor",
+    "Silencer",
+    "Spirit Sap",
+    "Focus Lens",
+    "Spirit Snatch"
+   ],
+   "fire_rate_slow": [
+    "Juggernaut",
+    "Rusted Barrel",
+    "Suppressor",
+    "Hunter's Aura"
+   ],
+   "stun": [
+    "Knockdown",
+    "Crushing Fists",
+    "Lightning Scroll",
+    "Arctic Blast"
+   ],
+   "silence": [
+    "Silence Wave",
+    "Silencer",
+    "Focus Lens",
+    "Cursed Relic"
+   ],
+   "disarm": [
+    "Disarming Hex",
+    "Phantom Strike",
+    "Cursed Relic"
+   ],
+   "pull_or_lock": [
+    "Slowing Hex",
+    "Vortex Web",
+    "Capacitor"
+   ],
+   "cleanse": [
+    "Dispel Magic",
+    "Divine Barrier",
+    "Cheat Death"
+   ],
+   "cc_immunity": [
+    "Indomitable",
+    "Unstoppable",
+    "Counterspell",
+    "Ethereal Shift"
+   ],
+   "debuff_duration_reduction": [
+    "Debuff Reducer",
+    "Spellbreaker",
+    "Unstoppable",
+    "Weighted Shots",
+    "Blood Tribute",
+    "Frenzy",
+    "Scourge"
+   ],
+   "slow_resist": [
+    "Juggernaut",
+    "Fleetfoot",
+    "Enduring Speed"
+   ],
+   "mobility": [
+    "Warp Stone",
+    "Majestic Leap",
+    "Magic Carpet",
+    "Phantom Strike",
+    "Fleetfoot",
+    "Stamina Mastery",
+    "Extra Stamina",
+    "Kinetic Dash",
+    "Arcane Surge",
+    "Sprint Boots",
+    "Enduring Speed",
+    "Shadow Weave",
+    "Veil Walker"
+   ],
+   "invisibility": [
+    "Shadow Weave",
+    "Veil Walker"
+   ],
+   "reveal": [
+    "Stalker"
+   ],
+   "burst_defense": [
+    "Spellbreaker",
+    "Spirit Shielding",
+    "Weapon Shielding",
+    "Metal Skin",
+    "Ethereal Shift",
+    "Cheat Death",
+    "Counterspell",
+    "Reactive Barrier"
+   ],
+   "sustained_dps_defense": [
+    "Return Fire",
+    "Juggernaut",
+    "Witchmail"
+   ],
+   "on_hit_block": [
+    "Plated Armor"
+   ],
+   "interrupt": [
+    "Knockdown",
+    "Silence Wave",
+    "Silencer",
+    "Cursed Relic"
+   ]
+  },
+  "stacking": {
+   "healing_reduction": "multiplicative 1-(1-a)(1-b); same source does not stack except Healbane (diminishing)",
+   "damage_amps_and_penalties": "diminishing, apply to weapon+melee+spirit incl. flat item damage (11-26-2026)",
+   "resists": "treat as diminishing/multiplicative (exact rule unverified)"
+  },
+  "does_not_exist": [
+   "anti_crit",
+   "headshot_damage_reduction_item"
+  ]
+ },
+ "counters_by_enemy_hero": {
+  "method": "tier-normalised difference-in-differences lift on api item-stats since 2026-11-27 (~1.8 days); lift_pp = [WR(item|E)-WR(tier|E)]-[WR(item)-WR(tier)]; se naive 50/sqrt(n) (optimistic)",
+  "table": {
+   "Haze": {
+    "confidence": "high",
+    "recommend": [
+     {
+      "item": "Metal Skin",
+      "lift_pp": 3.85,
+      "se_pp": 0.39,
+      "scope": "same_lane",
+      "n": 16438
+     },
+     {
+      "item": "Metal Skin",
+      "lift_pp": 3.6,
+      "se_pp": 0.23,
+      "scope": "any_team"
+     },
+     {
+      "item": "Phantom Strike",
+      "lift_pp": 1.55,
+      "se_pp": 0.74,
+      "scope": "same_lane"
+     },
+     {
+      "item": "Majestic Leap",
+      "lift_pp": 1.53,
+      "se_pp": 0.74,
+      "scope": "same_lane"
+     },
+     {
+      "item": "Mystic Slow",
+      "lift_pp": 1.35,
+      "se_pp": 0.54,
+      "scope": "same_lane"
+     },
+     {
+      "item": "Suppressor",
+      "lift_pp": 0.93,
+      "se_pp": 0.45,
+      "scope": "same_lane"
+     }
+    ],
+    "avoid": [
+     "Decay"
+    ],
+    "note": "anti-heal is not a Haze answer; Plated Armor ~0 despite 1.55x reactive buy"
+   },
+   "Infernus": {
+    "confidence": "high",
+    "recommend": [
+     {
+      "item": "Plated Armor",
+      "lift_pp": 1.85,
+      "se_pp": 0.47,
+      "scope": "same_lane",
+      "n": 11549
+     },
+     {
+      "item": "Rusted Barrel",
+      "lift_pp": 1.54,
+      "se_pp": 0.71,
+      "scope": "same_lane"
+     },
+     {
+      "item": "Counterspell",
+      "lift_pp": 1.34,
+      "se_pp": 0.49,
+      "scope": "same_lane"
+     },
+     {
+      "item": "Slowing Bullets",
+      "lift_pp": 1.31,
+      "se_pp": 0.6,
+      "scope": "same_lane"
+     },
+     {
+      "item": "Knockdown",
+      "lift_pp": 1.08,
+      "se_pp": 0.33,
+      "scope": "any_team"
+     }
+    ],
+    "avoid": [
+     "Dispel Magic",
+     "Debuff Reducer"
+    ],
+    "note": "Plated Armor blocks bullet-applied Afterburn buildup (wiki); Dispel bought 1.38x but -0.37"
+   },
+   "Seven": {
+    "confidence": "medium",
+    "recommend": [
+     {
+      "item": "Dispel Magic",
+      "lift_pp": 1.17,
+      "se_pp": 0.33,
+      "scope": "same_lane",
+      "n": 23339
+     },
+     {
+      "item": "Counterspell",
+      "lift_pp": 1.07,
+      "se_pp": 0.48,
+      "scope": "same_lane"
+     },
+     {
+      "item": "Knockdown",
+      "lift_pp": 0.84,
+      "se_pp": 0.25,
+      "scope": "any_team"
+     },
+     {
+      "item": "Bullet Resilience",
+      "lift_pp": 1.51,
+      "se_pp": 0.62,
+      "scope": "same_lane"
+     },
+     {
+      "item": "Cheat Death",
+      "lift_pp": 1.67,
+      "se_pp": 0.64,
+      "scope": "same_lane"
+     }
+    ],
+    "avoid": [
+     "Healbane"
+    ],
+    "note": "generic Spirit Resilience only +0.20"
+   },
+   "Lady Geist": {
+    "confidence": "medium",
+    "recommend": [
+     {
+      "item": "Inhibitor",
+      "lift_pp": 1.56,
+      "se_pp": 0.69,
+      "scope": "same_lane"
+     },
+     {
+      "item": "Cursed Relic",
+      "lift_pp": 1.67,
+      "se_pp": 0.74,
+      "scope": "same_lane"
+     },
+     {
+      "item": "Spellbreaker",
+      "lift_pp": 0.91,
+      "se_pp": 0.24,
+      "scope": "any_team"
+     },
+     {
+      "item": "Debuff Reducer",
+      "lift_pp": 0.94,
+      "se_pp": 0.23,
+      "scope": "any_team"
+     },
+     {
+      "item": "Indomitable",
+      "lift_pp": 0.73,
+      "se_pp": 0.41,
+      "scope": "same_lane"
+     }
+    ],
+    "avoid": [
+     "Metal Skin"
+    ],
+    "note": "pure anti-heal (Toxic, Spirit Burn, Healbane) ~0"
+   },
+   "Warden": {
+    "confidence": "medium",
+    "recommend": [
+     {
+      "item": "Debuff Reducer",
+      "lift_pp": 1.46,
+      "se_pp": 0.25,
+      "scope": "any_team"
+     },
+     {
+      "item": "Spellbreaker",
+      "lift_pp": 1.53,
+      "se_pp": 0.3,
+      "scope": "any_team"
+     },
+     {
+      "item": "Unstoppable",
+      "lift_pp": 1.37,
+      "se_pp": 0.31,
+      "scope": "any_team"
+     },
+     {
+      "item": "Witchmail",
+      "lift_pp": 1.43,
+      "se_pp": 0.33,
+      "scope": "any_team"
+     },
+     {
+      "item": "Scourge",
+      "lift_pp": 1.59,
+      "se_pp": 0.54,
+      "scope": "any_team"
+     },
+     {
+      "item": "Ethereal Shift",
+      "lift_pp": 1.46,
+      "se_pp": 0.49,
+      "scope": "any_team"
+     }
+    ],
+    "avoid": [],
+    "note": "any-team only; no same-lane query yet"
+   },
+   "Rat King": {
+    "confidence": "medium",
+    "recommend": [
+     {
+      "item": "Metal Skin",
+      "lift_pp": 2.15,
+      "se_pp": 0.38,
+      "scope": "any_team"
+     },
+     {
+      "item": "Bullet Resilience",
+      "lift_pp": 1.66,
+      "se_pp": 0.28,
+      "scope": "any_team"
+     },
+     {
+      "item": "Juggernaut",
+      "lift_pp": 1.0,
+      "se_pp": 0.2,
+      "scope": "any_team"
+     }
+    ],
+    "avoid": [
+     "Ballistic Enchantment"
+    ],
+    "note": "any-team only"
+   },
+   "Graves": {
+    "confidence": "medium",
+    "recommend": [
+     {
+      "item": "Metal Skin",
+      "lift_pp": 2.58,
+      "se_pp": 0.43,
+      "scope": "any_team"
+     },
+     {
+      "item": "Armor Piercer",
+      "lift_pp": 2.32,
+      "se_pp": 0.46,
+      "scope": "any_team"
+     },
+     {
+      "item": "Plated Armor",
+      "lift_pp": 1.61,
+      "se_pp": 0.28,
+      "scope": "any_team"
+     }
+    ],
+    "avoid": [],
+    "note": "mechanism unexplained; any-team only"
+   },
+   "Deadman Danny": {
+    "confidence": "medium",
+    "recommend": [
+     {
+      "item": "Metal Skin",
+      "lift_pp": 2.4,
+      "se_pp": 0.7,
+      "scope": "any_team"
+     },
+     {
+      "item": "Bullet Resilience",
+      "lift_pp": 1.9,
+      "se_pp": 0.4,
+      "scope": "any_team"
+     },
+     {
+      "item": "Plated Armor",
+      "lift_pp": 1.0,
+      "se_pp": 0.4,
+      "scope": "any_team"
+     }
+    ],
+    "avoid": [],
+    "note": "any-team only"
+   },
+   "Abrams": {
+    "confidence": "medium",
+    "recommend": [
+     {
+      "item": "Rebuttal",
+      "lift_pp": 2.01,
+      "se_pp": 0.41,
+      "scope": "same_lane",
+      "n": 14634
+     },
+     {
+      "item": "Decay",
+      "lift_pp": 1.48,
+      "se_pp": 0.75,
+      "scope": "same_lane"
+     },
+     {
+      "item": "Suppressor",
+      "lift_pp": 1.31,
+      "se_pp": 0.58,
+      "scope": "same_lane"
+     }
+    ],
+    "avoid": [
+     "Rusted Barrel",
+     "Majestic Leap",
+     "Cursed Relic",
+     "Disarming Hex",
+     "Debuff Reducer",
+     "Knockdown"
+    ],
+    "note": "Toxic/Spirit Burn/Crippling/Inhibitor ~0"
+   },
+   "Wraith": {
+    "confidence": "medium",
+    "recommend": [
+     {
+      "item": "Capacitor",
+      "lift_pp": 2.12,
+      "se_pp": 0.61,
+      "scope": "same_lane"
+     },
+     {
+      "item": "Disarming Hex",
+      "lift_pp": 1.49,
+      "se_pp": 0.84,
+      "scope": "same_lane"
+     },
+     {
+      "item": "Arctic Blast",
+      "lift_pp": 1.29,
+      "se_pp": 0.64,
+      "scope": "same_lane"
+     },
+     {
+      "item": "Rusted Barrel",
+      "lift_pp": 1.22,
+      "se_pp": 0.78,
+      "scope": "same_lane"
+     }
+    ],
+    "avoid": [
+     "Metal Skin",
+     "Inhibitor",
+     "Unstoppable",
+     "Debuff Reducer",
+     "Toxic Bullets",
+     "Dispel Magic"
+    ],
+    "note": "data overrides intuitive counters"
+   },
+   "Vyper": {
+    "confidence": "medium",
+    "recommend": [
+     {
+      "item": "Spirit Burn",
+      "lift_pp": 1.0,
+      "se_pp": 0.41,
+      "scope": "same_lane",
+      "n": 14992
+     },
+     {
+      "item": "Arctic Blast",
+      "lift_pp": 1.75,
+      "se_pp": 0.79,
+      "scope": "same_lane"
+     }
+    ],
+    "avoid": [
+     "Plated Armor",
+     "Metal Skin",
+     "Disarming Hex",
+     "Slowing Hex",
+     "Cursed Relic",
+     "Dispel Magic"
+    ],
+    "note": "community over-buys anti-gun; damage is mostly spirit (Lethal Venom)"
+   },
+   "Nurse Harrow": {
+    "confidence": "medium",
+    "recommend": [
+     {
+      "item": "Knockdown",
+      "lift_pp": 1.7,
+      "se_pp": 0.66,
+      "scope": "same_lane"
+     },
+     {
+      "item": "Silencer",
+      "lift_pp": 1.52,
+      "se_pp": 0.63,
+      "scope": "same_lane"
+     }
+    ],
+    "avoid": [],
+    "note": "anti-heal shows no lift (Healbane -0.26); interrupts instead"
+   },
+   "Rem": {
+    "confidence": "medium",
+    "recommend": [],
+    "avoid": [
+     "Spellbreaker",
+     "Inhibitor"
+    ],
+    "note": "nothing significantly positive; anti-heal ~0"
+   }
+  }
+ },
+ "counters_by_enemy_archetype": {
+  "note": "candidate generation only; final ranking from per-hero lift",
+  "table": {
+   "sustain_or_healer": {
+    "confidence": "medium",
+    "candidates": [
+     "Healbane",
+     "Toxic Bullets",
+     "Decay",
+     "Spirit Burn",
+     "Crippling Headshot",
+     "Inhibitor"
+    ],
+    "priority": "team_baseline_not_hero_specific",
+    "note": "pooled lift ~0 (Toxic -0.04, Healbane +0.02, Spirit Burn -0.07 pp); buy once per team, delivery by own damage type"
+   },
+   "invisibility": {
+    "confidence": "medium",
+    "candidates": [
+     "Metal Skin",
+     "Ethereal Shift"
+    ],
+    "pooled_lift_pp": {
+     "Metal Skin": 2.77,
+     "Ethereal Shift": 0.87
+    }
+   },
+   "gun_carry": {
+    "confidence": "medium",
+    "candidates": [
+     "Metal Skin",
+     "Bullet Resilience",
+     "Plated Armor"
+    ],
+    "pooled_lift_pp": {
+     "Metal Skin": 0.86
+    },
+    "note": "key on hero, not hero_type tag (Vyper, Wraith contradict)"
+   },
+   "spirit_caster": {
+    "confidence": "medium",
+    "candidates": [
+     "Knockdown"
+    ],
+    "pooled_lift_pp": {
+     "Knockdown": 0.52,
+     "Rebuttal": -0.33
+    }
+   },
+   "hard_cc": {
+    "confidence": "medium",
+    "candidates": [
+     "Inhibitor",
+     "Knockdown",
+     "Debuff Reducer",
+     "Unstoppable"
+    ],
+    "pooled_lift_pp": {
+     "Inhibitor": 0.31,
+     "Knockdown": 0.34,
+     "Debuff Reducer": 0.1,
+     "Unstoppable": 0.06
+    }
+   }
+  }
+ },
+ "hero_main_category_fallback": {
+  "confidence": "medium",
+  "source": "api matches/metadata 2026-11-27+, ~100-450 players/hero; share of first-4800 crossings",
+  "weapon": {
+   "Paradox": 0.91,
+   "Venator": 0.89,
+   "Warden": 0.88,
+   "Wraith": 0.82,
+   "Abrams": 0.8,
+   "Rat King": 0.77,
+   "Billy": 0.76,
+   "Silver": 0.75,
+   "Haze": 0.75,
+   "Ivy": 0.72,
+   "Graves": 0.63
+  },
+  "spirit": {
+   "Mina": 0.98,
+   "Apollo": 0.93,
+   "Violet": 0.9,
+   "Baba": 0.89,
+   "Solomon": 0.88,
+   "Lash": 0.87,
+   "Mo & Krill": 0.85,
+   "Victor": 0.81,
+   "Lady Geist": 0.8,
+   "Holliday": 0.8
+  },
+  "mixed": [
+   "Seven",
+   "Bebop",
+   "Drifter",
+   "Pocket",
+   "McGinnis",
+   "Deadman Danny",
+   "Viscous"
+  ],
+  "note": "prefer live per-hero data; Vindicta 83% spirit-first is surprising -> unresolved"
+ },
+ "BUILD_POLICY": {
+  "rush_target_souls": {
+   "value": 4800,
+   "why": "3200->4800 is the largest step in every category (W +28pts, S +19SP, V +18pts) for 1600 souls"
+  },
+  "rush_categories": {
+   "value": [
+    "weapon",
+    "spirit"
+   ],
+   "why": "souls-eq return of the step: weapon ~1.75, spirit ~0.95, vitality ~0.5 -> do not rush vitality; it reaches 4800 by ~15-18 min anyway"
+  },
+  "rush_paths_tiers": {
+   "value": [
+    [
+     2,
+     2,
+     1,
+     1
+    ],
+    [
+     2,
+     2,
+     2
+    ],
+    [
+     3,
+     1,
+     1
+    ],
+    [
+     3,
+     2
+    ]
+   ],
+   "why": "cheap-piece paths cross 1-2 min and 600-1900 NW earlier than T3+T2; 6xT1 never observed"
+  },
+  "rush_t1_must_be_component": {
+   "value": true,
+   "why": "component T1s 93-97% upgraded (0 loss); dead-end T1s sold 65-90% at 50%"
+  },
+  "threshold_completion_bonus_souls_eq": {
+   "value": {
+    "weapon": 2800,
+    "spirit": 1520,
+    "vitality": "0.18*base_hp(nw)*3.8 (~830 at 7.8k NW median hero)"
+   },
+   "why": "step value priced at cheapest pure-stat exchange rates"
+  },
+  "souls_per_stat": {
+   "value": {
+    "weapon_damage_pct": 100,
+    "spirit_power": 80,
+    "bonus_hp": 3.8
+   },
+   "why": "Extended Magazine/HV Rounds 8% WD, Extra Spirit 10 SP, Extra Health 210 HP for 800; heuristic, tunable"
+  },
+  "post_4800_investment_weight": {
+   "value": "tiebreaker",
+   "why": "marginal bonus per soul falls ~3.5x for weapon after 4800; except spirit 22.4k->28.8k (+25 SP)"
+  },
+  "first_4800_target": {
+   "value": {
+    "nw": 7800,
+    "minute": 10.0
+   },
+   "why": "high-rank median 10.1 min at 7.8k NW"
+  },
+  "late_flag": {
+   "value": {
+    "nw": 9000,
+    "minute": 12.0
+   },
+   "why": "low-rank median 11.7 min; main category still <4800 at 12 min = late"
+  },
+  "dead_end_t1_penalty_souls": {
+   "value": 400,
+   "why": "0.5*800 expected sell loss; plus lost investment"
+  },
+  "temporary_item_effective_cost_factor": {
+   "value": 0.5,
+   "why": "50% refund outside shop"
+  },
+  "base_slots_before_walker": {
+   "value": 9,
+   "why": "flex slots need Walker kills"
+  },
+  "max_actives": {
+   "value": 4,
+   "why": "hard cap"
+  },
+  "ability_points_compete_for_souls": {
+   "value": false,
+   "why": "AP/unlocks from earned net worth; first spike window 6.6k-8k NW (8 AP, ult, T3 possible, 4.8k)"
+  },
+  "stats_patch_boundary_unix": {
+   "value": 1795716000,
+   "why": "11-26-2026 18:00 UTC hour-aligned (patch posted 17:21 UTC) for API cache hits"
+  },
+  "stats_min_n_display": {
+   "value": 500,
+   "why": "below this SE > ~2.2pp"
+  },
+  "stats_min_pick_rate": {
+   "value": 0.02,
+   "why": "filter rare/situational noise"
+  },
+  "stats_min_n_reliable": {
+   "value": 5000,
+   "why": "n for 2pp detection at 80% power ~5,600"
+  },
+  "stats_deff": {
+   "value": 1.15,
+   "why": "design effect for clustered purchases"
+  },
+  "stats_lcb_z": {
+   "value": 1.0,
+   "why": "rank by shrunk lift - 1 SD"
+  },
+  "stats_k_rank_shrink": {
+   "value": 3000,
+   "why": "rank-band estimates have 5-10x less data; shrink to all-rank"
+  },
+  "stats_patch_age_days_min": {
+   "value": 3,
+   "why": "before replacing previous-patch prior"
+  },
+  "counter_min_n": {
+   "value": 1000,
+   "why": "enemy-conditional deltas need ~2x samples"
+  },
+  "counter_min_abs_z": {
+   "value": 3,
+   "why": "44 tests per item -> ~6% |z|>2 false positives"
+  },
+  "counter_min_abs_lift_pp": {
+   "value": 1.0,
+   "why": "below 1pp indistinguishable from null in 1.8-day window"
+  },
+  "wealth_extrapolated_ratio": {
+   "value": 1.2,
+   "why": "avg_net_worth_at_buy vs tier-cell mean; adjusted_win_rate fails positivity"
+  },
+  "anti_heal_policy": {
+   "value": "one per team, delivered by own damage type",
+   "why": "no measurable hero-specific lift vs healers; same-source does not stack"
+  },
+  "never_rank_by_raw_wr": {
+   "value": true,
+   "why": "corr(buy minute, WR)=+0.42 (Infernus); T4 WR 53.8 vs T1 48.9 pooled"
+  }
+ },
+ "unresolved": [
+  "Cross-category component upgrade: does component cost move out of its old category bar? (sandbox: Extra Stamina -> Kinetic Dash)",
+  "Upgraded item investment counts full parent cost (held-item model) vs souls paid; agents split, wiki implies full cost",
+  "Weapon investment % additive with item Weapon Damage %",
+  "Vitality % applied to base+boon HP only vs also item bonus HP",
+  "Exact resist stacking rule",
+  "item_slot_info.max_purchases_for_tier [6,6,6] meaning",
+  "Full-refund window: area only, or also time-limited",
+  "Seven Dispel Magic mechanism (Static Charge pre-stun cleanse)",
+  "Low-confidence counter pairs: Bebop Knockdown/Echo Shard; Lash Refresher/Knockdown/Witchmail; Kelvin Silencer; Solomon Dispel; Grey Talon Dispel/Return Fire; Victor Arctic Blast (Inhibitor/Ethereal Shift negative); Mina Metal Skin/Silencer negative; Pocket Silencer/Plated/Inhibitor negative; Paige anti-heal/Divine Barrier/Guardian Ward negative",
+  "Vindicta main category (83% spirit-first)",
+  "Why average-badge filters keep only ~18% of games",
+  "item-permutation-stats item_ids returns 0 rows",
+  "Baba 11-27 buff and Apollo rework effects (data <1 day old)",
+  "Corrupted items / Broker return to normal mode (90-95 items still carry corrupted_info)",
+  "Mid/high-MMR specific counter lifts (badge filter not applied in counter study)"
+ ],
+ "sources": [
+  {
+   "id": "game_data",
+   "ref": "data/raw/assets_*.json build 6882 (2026-11-27)",
+   "confidence": "ground truth"
+  },
+  {
+   "id": "openapi",
+   "ref": "data/raw/openapi.json"
+  },
+  {
+   "id": "api",
+   "ref": "api.deadlock-api.com /v1/analytics item-stats, item-flow-stats, item-permutation-stats, player-performance-curve, hero-stats, hero-build-stats, badge-distribution; /v1/matches/metadata; queried 2026-11-28"
+  },
+  {
+   "id": "patch_11_26",
+   "ref": "Steam news appid 1422450 Minor Update 11-26-2026 (posted 2026-11-26 17:21 UTC)"
+  },
+  {
+   "id": "patch_11_27",
+   "ref": "Steam news Minor Update 11-27-2026 (posted 2026-11-28)"
+  },
+  {
+   "id": "patch_11_04",
+   "ref": "Steam news Minor Update 11-04-2026"
+  },
+  {
+   "id": "patch_10_30",
+   "ref": "Steam news Halloween 2026 + Gameplay Update (2026-10-30)"
+  },
+  {
+   "id": "ranked_s2",
+   "ref": "Steam news Ranked Beta Season 2 (2026-11-05)"
+  },
+  {
+   "id": "patches_local",
+   "ref": "data/raw/patches.json (03-21, 04-30, 05-22-2026; pre-CNS, stale but consistent with data)"
+  },
+  {
+   "id": "wiki",
+   "ref": "deadlock.wiki Items, Shop, Boons, Max_Health, Healing_reduction, Flex_Slots, Plated_Armor, Corrupted_Items (fetched 2026-11-28, mostly undated)"
+  },
+  {
+   "id": "steamdb",
+   "ref": "SteamDB shop tiers and investments (build 6861, 2026-11-11)"
+  },
+  {
+   "id": "guide_backdash",
+   "ref": "thebackdash.com counter item guide 2026-04-22 (STALE pre-CNS; scored ~random vs current data)"
+  }
+ ]
+}

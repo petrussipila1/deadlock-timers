@@ -1,0 +1,9 @@
+__pycache__/
+failures.sqlite*
+graphify-out/cache/
+data/raw/
+*.tmp
+dist/
+.pipeline-cache/
+.cache/
+graphify-out/
