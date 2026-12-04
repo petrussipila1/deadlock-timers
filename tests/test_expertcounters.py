@@ -15,7 +15,10 @@ GD = load_gamedata()
 FACTS = load_facts(GD)
 ID = {it["name"]: it["id"] for it in FACTS["items"].values()}
 HEROES = {h["name"]: h["id"] for h in GD["heroes"]}
-from rawdata import RAW_OK   # data/raw present (tests/rawdata.py)
+try:
+    from rawdata import RAW_OK                 # data/raw present (tests/rawdata.py)
+except ImportError:
+    from tests.rawdata import RAW_OK
 
 
 # --------------------------------------------------------------------------------- mocked game files

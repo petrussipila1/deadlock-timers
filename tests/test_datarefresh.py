@@ -6,7 +6,10 @@ from pathlib import Path
 
 from deadlock_timers import datarefresh as dr
 
-from rawdata import RAW_OK, WHY
+try:
+    from rawdata import RAW_OK, WHY            # discover -s tests
+except ImportError:
+    from tests.rawdata import RAW_OK, WHY      # python -m unittest tests.<module> (pipeline validators)
 
 if not RAW_OK:
     raise unittest.SkipTest(WHY)

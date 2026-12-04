@@ -14,7 +14,10 @@ from deadlock_timers.teamintel import (TEAM_POLICY, TeamIntelService, classify_t
 
 GD = load_gamedata()
 FACTS = load_facts(GD)
-from rawdata import RAW_OK   # data/raw present (tests/rawdata.py)
+try:
+    from rawdata import RAW_OK                 # data/raw present (tests/rawdata.py)
+except ImportError:
+    from tests.rawdata import RAW_OK
 ID = {it["name"]: it["id"] for it in FACTS["items"].values()}
 HAS_RESEARCH = RESEARCH.exists()
 
