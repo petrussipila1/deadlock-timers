@@ -605,18 +605,25 @@ def save_state(state, path=None):
 # ------------------------------------------------------------------ check / run
 def check(registry, ctx):
     """-> [{name, kind, status, reasons}] in dependency order. status: fresh|stale|attention|disabled|error."""
-    rows = []
+    rows, status = [], {}
     for a in topo(registry):
         row = {"name": a.name, "kind": a.kind, "deps": a.deps, "inputs": a.inputs, "reasons": []}
+        # an upstream rebuild is pending: this one is judged after it (its own check may need the new
+        # inputs - e.g. a fresh CI runner has no data/raw until raw_assets runs; that used to be 'error')
+        pending = [d for d in a.deps if status.get(d) in ("stale", "error")]
         try:
             why = a.enabled(ctx) if a.enabled else None
             if why:
                 row.update(status="disabled", reasons=[why])
+            elif pending:
+                row.update(status="stale" if a.kind == "rebuild" else "attention",
+                           reasons=[f"re-checked after {', '.join(pending)}"])
             else:
                 r = a.stale(ctx) if a.stale else []
                 row.update(status=("fresh" if not r else "stale" if a.kind == "rebuild" else "attention"), reasons=r)
         except Exception as e:
             row.update(status="error", reasons=[f"{type(e).__name__}: {e}"[:400]])
+        status[a.name] = row["status"]
         rows.append(row)
     return rows
 

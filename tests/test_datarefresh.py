@@ -6,6 +6,10 @@ from pathlib import Path
 
 from deadlock_timers import datarefresh as dr
 
+from rawdata import RAW_OK, WHY
+
+if not RAW_OK:
+    raise unittest.SkipTest(WHY)
 RAW = {f: json.loads((dr.RAW / f).read_text()) for f in dr.ENDPOINTS}
 
 

@@ -15,7 +15,7 @@ GD = load_gamedata()
 FACTS = load_facts(GD)
 ID = {it["name"]: it["id"] for it in FACTS["items"].values()}
 HEROES = {h["name"]: h["id"] for h in GD["heroes"]}
-RAW_OK = (X.RAW / "assets_items.json").exists() and (X.RAW / "assets_heroes.json").exists()
+from rawdata import RAW_OK   # data/raw present (tests/rawdata.py)
 
 
 # --------------------------------------------------------------------------------- mocked game files
