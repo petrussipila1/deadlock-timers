@@ -963,6 +963,52 @@ class RouteTracker:
         return x if math.isfinite(x) else math.hypot(a.x - b.x, a.y - b.y)
 
 
+class HealTracker:
+    """The floating healing orbs ("healing spirits", citadel_pickup_floating_health; gamedata 'healing':
+    map positions + misc-entities timing). Nothing on screen says an orb was taken, so walking through
+    one counts as taking it (pickup radius 138 u + marker error): it shows as down until it respawns.
+    Others' pickups are invisible - an orb shown up may already be gone."""
+
+    POL = {"take_r": 220.0,          # marker within this of the orb = you picked it up
+           "show_r": 2600.0}         # orbs drawn on the box map within this of you (~the zoom crop)
+
+    def __init__(self, gd, pol=None):
+        self.pol = dict(self.POL, **(pol or {}))
+        self.orbs = [(float(o["x"]), float(o["y"]), float(o.get("first_s", 180.0)), float(o.get("respawn_s", 120.0)))
+                     for o in (gd.get("healing") or [])]
+        self.taken_at = {}
+
+    def up(self, i, now):
+        x, y, first, resp = self.orbs[i]
+        t = self.taken_at.get(i)
+        return now >= first and (t is None or now - t >= resp)
+
+    def arrive(self, now, xy):
+        """You passed over an orb that was up -> taken now. -> [orb index]"""
+        if xy is None:
+            return []
+        got = []
+        for i, (x, y, _f, _r) in enumerate(self.orbs):
+            if math.hypot(x - xy[0], y - xy[1]) <= self.pol["take_r"] and self.up(i, now):
+                self.taken_at[i] = now
+                got.append(i)
+        return got
+
+    def near(self, now, xy):
+        """[(x, y, up, back_in_s)] within show_r of you (all spawned-or-not orbs; down ones say when back)."""
+        if xy is None:
+            return []
+        out = []
+        for i, (x, y, first, resp) in enumerate(self.orbs):
+            if math.hypot(x - xy[0], y - xy[1]) > self.pol["show_r"]:
+                continue
+            up = self.up(i, now)
+            t = self.taken_at.get(i)
+            back = 0.0 if up else (first - now if t is None else t + resp - now)
+            out.append((x, y, up, max(0.0, back)))
+        return out
+
+
 def known_chain(lane, team):
     """Known pro / community box chain for a lane + side from known_routes.py (if present): a list of
     (x, y) world points in walking order, or None. Tolerant of the module's exact API: the first of

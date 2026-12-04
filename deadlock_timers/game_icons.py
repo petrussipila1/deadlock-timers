@@ -33,6 +33,7 @@ ICON_POLICY = {
         "powerup": "gold_crate_marker_psd.vtex_c",     # .powerup_spawn  (bridge buff spawn)
         "rift": "minimap_icon_koth_png.vtex_c",        # .capture_point  (Unstable Rift)
         "boxes": "item_crate_spawn_psd.vtex_c",        # breakable crate spawn
+        "heal": "health_pad_psd.vtex_c",               # the game's minimap health cross (healing orbs)
     },
     # tight crop (texture px) for small renders (card rows): one shared box for the Haunt family so
     # the tiers keep the game's relative sizes (same triangle; bars add height). Others: alpha bbox.

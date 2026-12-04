@@ -217,6 +217,15 @@ def gamedata_stale(ctx):
         return [f"game build {latest} > data build {have}"]
     if not _patch_boundary(ctx, int(have)):    # steam-info lagged / was down at the last rebuild: retry
         return [f"no patch boundary for build {have} yet"]
+    try:                                        # the map extraction moved on (breakable_groups / healing)
+        g = json.loads(_rel(ctx, "deadlock_timers", "data", "breakable_groups.json").read_text())
+        used = (gd.get("breakable_groups") or {}).get("game_build")
+        if g.get("game_build") and g.get("game_build") != used:
+            return [f"map extraction is build {g.get('game_build')}, gamedata used {used}"]
+        if g.get("healing") and len(gd.get("healing") or []) != len(g["healing"]):
+            return ["healing orbs in the map extraction are not in gamedata yet"]
+    except (OSError, ValueError):
+        pass
     return []
 
 
@@ -422,17 +431,29 @@ def facts_validate(ctx):
     return bad + run_tests(ctx, ctx.pol["builds_facts"]["tests"])
 
 
-# ---- breakable spawn groups (manual: read from a local game install, CI has no game files)
+# ---- breakable spawn groups + healing orbs (read from a local game install; CI has no game files)
+# 6895 cut box respawns 180 -> 165 s in the map file and CI kept the old table: re-extracted
+# automatically now wherever the game is installed (same mechanism as wave_facts)
 def groups_stale(ctx):
-    """Stale when the map moved on: gamedata breakables the extracted table does not know (group None)
-    are routed only as 'likely' until tools/map_breakables.py is re-run on the new build."""
     f = _rel(ctx, "deadlock_timers", "data", "breakable_groups.json")
     if not f.exists():
         return ["breakable_groups.json missing: run tools/map_breakables.py (needs the game install)"]
+    try:
+        have = json.loads(f.read_text()).get("game_build")
+    except ValueError:
+        return ["breakable_groups.json unreadable"]
+    inst = _installed_build(ctx)
+    if inst and have and int(have) < inst:
+        return [f"map extracted on build {have}, installed game is {inst}"]
     br = ctx.gamedata().get("breakables") or []
     n = sum(1 for b in br if b.get("group") is None)
-    return [f"{n}/{len(br)} breakables have no spawn group: re-run tools/map_breakables.py, "
-            "then datarefresh --offline"] if n else []
+    return [f"{n}/{len(br)} breakables have no spawn group: re-run tools/map_breakables.py"] if n else []
+
+
+def groups_rebuild(ctx):
+    code, out = ctx.run([sys.executable, "tools/map_breakables.py", str(_game_dir(ctx))], 600)
+    if code != 0:
+        raise PipelineError(f"tools/map_breakables.py failed: {out[-600:]}")
 
 
 def groups_validate(ctx):
@@ -505,7 +526,12 @@ def routes_stale(ctx):
     except (OSError, ValueError):
         return ["known_routes.json missing"]
     gb = ctx.gamedata().get("client_version")
-    return [f"known routes stamped on build {b}, gamedata is {gb}: re-match the tracks"] if b != gb else []
+    if b != gb:
+        return [f"known routes stamped on build {b}, gamedata is {gb}: re-match the tracks"]
+    sys.path.insert(0, str(ctx.root))
+    from deadlock_timers import known_routes as K
+    bad = K.validate(ctx.gamedata())                # same build, but box timing / positions moved
+    return [f"{len(bad)} known-route stops no longer match the game data: re-match"] if bad else []
 
 
 def routes_rebuild(ctx):
@@ -529,7 +555,7 @@ REGISTRY = [
     Artifact("raw_assets", "rebuild", ["data/raw"], inputs=["game build (assets/client-versions)"],
              stale=raw_stale, rebuild=raw_rebuild, validate=raw_validate, commit=False,
              note="assets API pinned to one client version; gitignored, CI caches it"),
-    Artifact("gamedata", "rebuild", ["deadlock_timers/data/gamedata.json"], deps=["raw_assets"],
+    Artifact("gamedata", "rebuild", ["deadlock_timers/data/gamedata.json"], deps=["raw_assets", "breakable_groups"],
              inputs=["game build"], stale=gamedata_stale, rebuild=gamedata_rebuild, validate=gamedata_validate,
              note="datarefresh --offline: timers/map/heroes/items/build_facts/abilities"),
     Artifact("situational_models", "rebuild", ["deadlock_timers/data/situational"], deps=["gamedata"],
@@ -542,9 +568,10 @@ REGISTRY = [
     Artifact("builds_facts", "manual", ["research/builds_facts.json"], deps=["gamedata"],
              inputs=["game build"], stale=facts_stale, validate=facts_validate,
              note="human research; generator script not in the repo"),
-    Artifact("breakable_groups", "manual", ["deadlock_timers/data/breakable_groups.json"], deps=["gamedata"],
-             inputs=["map (maps/dl_midtown.vpk in a local install)"], stale=groups_stale, validate=groups_validate,
-             note="tools/map_breakables.py: per-breakable spawn group -> when each box exists (box routes)"),
+    Artifact("breakable_groups", "rebuild", ["deadlock_timers/data/breakable_groups.json"], deps=[],
+             inputs=["map (maps/dl_midtown.vpk in a local install)"], stale=groups_stale, rebuild=groups_rebuild,
+             validate=groups_validate, enabled=waves_enabled,
+             note="tools/map_breakables.py: box spawn groups + healing orbs from the map file"),
     Artifact("wave_facts", "rebuild", ["deadlock_timers/data/verified_builds.json"], deps=["gamedata"],
              inputs=["game build", "local game install (server.dll convars, vdata, map)"], stale=waves_stale,
              rebuild=waves_rebuild, validate=lambda ctx: run_tests(ctx, ["tests.test_waves"]),

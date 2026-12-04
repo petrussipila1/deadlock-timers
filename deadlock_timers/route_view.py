@@ -251,6 +251,7 @@ def build_scene(m, paths, pol=RV_POLICY):
         chip = f"{m['eta_s']:.0f} s trip" if mode == "route" else f"\u2248{m['eta_s']:.0f} s chain"
     return {"team": m.get("team", 0), "start": start, "from_player": from_player, "anchor": tuple(m["anchor"][:2]),
             "legs": legs, "stops": stops, "taken": [tuple(t[:2]) for t in m.get("taken", [])],
+            "heals": [(h[0], h[1], bool(h[2])) for h in m.get("heals", [])],
             "eta_s": m.get("eta_s"), "mode": mode, "chip": chip}
 
 
@@ -333,6 +334,9 @@ def overlay_image(scene, crop, side_px, radius, square, cap_box, s, pol=RV_POLIC
         d.ellipse([x - r, y - r, x + r, y + r], fill=(120, 116, 106, 210))
         d.line([(x - r * 0.6, y - r * 0.6), (x + r * 0.6, y + r * 0.6)], fill=INK + (230,), width=max(1, round(u)))
         d.line([(x - r * 0.6, y + r * 0.6), (x + r * 0.6, y - r * 0.6)], fill=INK + (230,), width=max(1, round(u)))
+    # healing orbs: the game's health cross in the orb's own teal (misc-entities colour); down = grey
+    for hx, hy, up in scene.get("heals", []):
+        _heal(d, im, *P((hx, hy)), u, up, pol)
     # paths: halo pass for all legs, then colour pass (back leg fainter, dashed)
     for pl, kind, _ in scene["legs"]:
         pts = [P(p) for p in pl]
@@ -401,6 +405,36 @@ def overlay_image(scene, crop, side_px, radius, square, cap_box, s, pol=RV_POLIC
             d.line(pts, fill=INK + (240,), width=round(4.2 * u), joint="curve")
             d.line(pts, fill=ACCENT + (255,), width=max(1, round(1.8 * u)), joint="curve")
     return im.resize((side_px, side_px), Image.LANCZOS)
+
+
+HEAL_TEAL = (0, 255, 204)        # citadel_pickup_health_float_in_world colour (game data)
+
+
+def _heal(d, im, x, y, u, up, pol=RV_POLICY):
+    """One healing orb: dark disc + the game's minimap health cross (game_icons 'heal'), teal when up,
+    grey when taken. Fallback when the game art can't be read: a drawn cross."""
+    r = pol.get("heal_r", 6.0) * u
+    col = HEAL_TEAL if up else (120, 116, 106)
+    a = 255 if up else 170
+    d.ellipse([x - r - u, y - r - u, x + r + u, y + r + u], fill=INK + (230 if up else 170,))
+    d.ellipse([x - r, y - r, x + r, y + r], outline=col + (a,), width=max(1, round(1.3 * u)))
+    try:
+        from . import game_icons
+        icon = game_icons.raw_box("heal", max(4, round(r * 1.25)))
+    except Exception:
+        icon = None
+    if icon is not None:
+        from PIL import Image
+        mask = icon.getchannel("A")
+        lum = icon.convert("L")
+        from PIL import ImageChops
+        mask = ImageChops.multiply(mask, lum).point(lambda v: v * a // 255)
+        tint = Image.new("RGBA", icon.size, col + (255,))
+        im.paste(tint, (round(x - icon.size[0] / 2), round(y - icon.size[1] / 2)), mask)
+    else:
+        h, w = r * 0.62, max(1, round(1.6 * u))
+        d.line([(x - h, y), (x + h, y)], fill=col + (a,), width=w)
+        d.line([(x, y - h), (x, y + h)], fill=col + (a,), width=w)
 
 
 def start_ring(d, x, y, u, pol=RV_POLICY, live=False):

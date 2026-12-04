@@ -23,6 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "deadlock_timers" / "data" / "breakable_groups.json"
 DEFAULT_GAME = "/mnt/c/Program Files (x86)/Steam/steamapps/common/Deadlock/game/citadel"
+HEAL_CLASS = "citadel_pickup_floating_health"      # misc-entities: spawn_delay 180 s, respawn_time 120 s
 MAP, LUMP = "maps/dl_midtown.vpk", "maps/dl_midtown/entities/default_ents.vents_c"
 KINDS = {"citadel_breakable_prop_wooden_crate": "crate", "citadel_breakable_prop_tough_crate": "tough_crate",
          "citadel_breakable_item_container": "statue"}
@@ -199,9 +200,13 @@ def extract(game):
     generic = parse(data_block(vpk_read(game / "pak01_dir.vpk", "scripts/generic_data.vdata_c")))
     desc = [{"first_s": float(d["m_flInitialSpawnTime"]), "respawn_s": float(d["m_flRespawnInterval"])}
             for d in generic["m_BreakableSpawnTimeDesc"]]
-    rows, other = [], {}
+    rows, other, healing = [], {}, []
     for e in ents:
         v = e["keyValues3Data"]["values"]
+        if v.get("classname") == "citadel_pickup_spawner" and v.get("subclass_name") == HEAL_CLASS:
+            # the floating healing orbs ("healing spirits"): spawner origin + its first-spawn override
+            healing.append([round(c, 1) for c in v["origin"]] + [float(v.get("spawn_delay_override", -1))])
+            continue
         if v.get("classname") != "citadel_breakable_prop":
             continue
         kind = KINDS.get(v.get("subclass_name"))
@@ -230,7 +235,8 @@ def extract(game):
             "source": f"{MAP}:{LUMP} breakable_spawn_group + pak01 scripts/generic_data.vdata_c "
                       "m_BreakableSpawnTimeDesc (tools/map_breakables.py)",
             "spawn_time_desc": desc, "counts": dict(sorted(counts.items())), "ignored_subclasses": other,
-            "breakables": sorted(rows, key=lambda r: (r[0], r[1], r[2]))}
+            "breakables": sorted(rows, key=lambda r: (r[0], r[1], r[2])),
+            "healing": sorted(healing, key=lambda r: (r[0], r[1], r[2]))}
 
 
 def main():
@@ -241,7 +247,7 @@ def main():
     d = extract(a.game)
     text = json.dumps(d, separators=(",", ":")).replace('"breakables":[', '"breakables":[\n').replace("],[", "],\n[")
     Path(a.out).write_text(text + "\n")
-    print(f"build {d['game_build']}: {len(d['breakables'])} breakables, groups {d['counts']}, "
+    print(f"build {d['game_build']}: {len(d['breakables'])} breakables, {len(d['healing'])} healing orbs, groups {d['counts']}, "
           f"desc {d['spawn_time_desc']} -> {a.out}")
 
 

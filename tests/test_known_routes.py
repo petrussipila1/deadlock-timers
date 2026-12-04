@@ -57,7 +57,8 @@ class TestData(unittest.TestCase):
         for lane, team in LANES:
             r = K.routes_for(lane, team)[0]
             self.assertEqual(r["first_wave_n"], r["n"], r["id"])
-            self.assertTrue(all(s["first_s"] == 180.0 and s["respawn_s"] == 180.0 for s in r["stops"]))
+            g0 = GD["breakable_groups"]["spawn_time_desc"][0]          # the 3:00 family (6895: respawn 165)
+            self.assertTrue(all(s["first_s"] == 180.0 and s["respawn_s"] == g0["respawn_s"] for s in r["stops"]))
 
     def test_sources_recorded(self):
         for r in DATA["routes"]:

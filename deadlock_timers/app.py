@@ -14,7 +14,7 @@ from pathlib import Path
 from . import attention, relevance
 from .engine import Engine
 from .failures import NullLog
-from .routes import NAMES, UNITS_PER_M, RouteTracker, plan_route, stop_meta
+from .routes import NAMES, UNITS_PER_M, HealTracker, RouteTracker, plan_route, stop_meta
 
 APP_POLICY = {
     "version": "2026-11-28b",
@@ -1399,7 +1399,18 @@ class App:
         return now_in
 
     def _roam(self, now):
-        """Box views open the moment you leave your lane (routes.RouteTracker.roam), while laning."""
+        """Box views open the moment you leave your lane (routes.RouteTracker.roam), while laning.
+        Also: healing orbs you walk through count as taken (routes.HealTracker)."""
+        if now is not None:
+            try:
+                heals = self.__dict__.get("heals")
+                if heals is None or heals.src is not self.gd:
+                    heals = self.heals = HealTracker(self.gd)
+                    heals.src = self.gd
+                for i in heals.arrive(now, self._player()):
+                    self.log.record("app", "heal_taken", orb=i, at=round(now, 1))
+            except Exception as e:
+                self.log.record("app", "heal_failed", error=repr(e)[:200])
         if self.tracker is None or self.setup is None or now is None or now >= self.pol["route_collapse_after_s"]:
             return
         path = (self.gd.get("lane_paths") or {}).get(self.setup.lane)
@@ -1663,6 +1674,9 @@ class App:
         else:   # chain / nearby: claimed boxes (still down) show greyed while the box map is up
             taken = [s.p for s, _ in self.tracker.respawns(now)] if trip else []
             eta = round(self.tracker.chain_eta_s(trip, player)) if trip and mode == "chain" else None
+        heals = self.__dict__.get("heals")
         return {"anchor": self.tracker.plan.anchor, "trip": [s.p for s in trip], "mode": mode,
                 "next": trip[0].p if trip else None, "taken": taken, "team": self.setup.team,
-                "stops": [stop_meta(s) for s in trip], "player": player, "eta_s": eta}
+                "stops": [stop_meta(s) for s in trip], "player": player, "eta_s": eta,
+                # healing orbs around you, up or when back (drawn with the game's health cross)
+                "heals": heals.near(now, player) if (heals is not None and trip) else []}

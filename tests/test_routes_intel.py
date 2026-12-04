@@ -99,10 +99,15 @@ class RouteTests(unittest.TestCase):
         self.assertTrue(all(tr.available(s, t + 301) for s in later))
 
     # ---- spawn mechanics from the game files (map spawn groups; tools/map_breakables.py)
-    GROUP_TIMING = {0: (180.0, 180.0), 1: (300.0, 300.0), 2: (600.0, 180.0), 3: (300.0, 180.0)}
+    # from the map file of the packaged build (6895 cut the 3:00-family respawn 180 -> 165): the test pins
+    # that every box carries ITS group's timing, not one patch's numbers
+    GROUP_TIMING = {i: (d["first_s"], d["respawn_s"])
+                    for i, d in enumerate(GD["breakable_groups"]["spawn_time_desc"])}
 
     def test_gamedata_breakables_carry_their_spawn_group(self):
         self.assertEqual(GD["breakable_groups"]["unmatched"], 0)
+        self.assertEqual([d["first_s"] for d in GD["breakable_groups"]["spawn_time_desc"]],   # first spawns: stable
+                         [180.0, 300.0, 600.0, 300.0])
         self.assertEqual([(d["first_s"], d["respawn_s"]) for d in GD["breakable_groups"]["spawn_time_desc"]],
                          [self.GROUP_TIMING[g] for g in range(4)])
         n = {}
@@ -401,7 +406,7 @@ class RouteTests(unittest.TestCase):
     def test_skip_lasts_one_respawn_cycle(self):
         tr = RouteTracker(plan_route(GD, "York", 1, grid=GRID))
         s = tr.skip(200)
-        for t in (205, 211, 240, 300, 379):
+        for t in (205, 211, 240, 300, 200 + s.respawn_s - 1):
             tr.took(t)                         # rebuilds happen; skip must hold
             self.assertNotIn(s.id, [o.id for o in tr.next(t, 100)], t)
         self.assertIn(s.id, [o.id for o in tr.next(200 + s.respawn_s + 1, 100)])

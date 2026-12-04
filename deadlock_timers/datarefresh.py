@@ -100,13 +100,29 @@ def attach_spawn_groups(breakables, groups, pol=GROUP_POLICY):
             "extra_in_map": max(0, len((groups or {}).get("breakables") or []) - (len(breakables) - unmatched))}
 
 
+def healing_orbs(raw, groups):
+    """Floating healing orbs ("healing spirits"): positions from the map file (tools/map_breakables.py
+    -> breakable_groups.json 'healing'), timing from misc-entities citadel_pickup_floating_health.
+    -> [{x, y, z, first_s, respawn_s}] ([] when the map extraction predates them)."""
+    by_class = {e.get("class_name"): e for e in raw["assets_misc-entities.json"]}
+    e = by_class.get("citadel_pickup_floating_health") or {}
+    first, resp = float(e.get("spawn_delay") or 180.0), float(e.get("respawn_time") or 120.0)
+    out = []
+    for r in (groups or {}).get("healing") or []:
+        x, y, z = r[:3]
+        over = r[3] if len(r) > 3 and r[3] is not None and r[3] >= 0 else first
+        out.append({"x": x, "y": y, "z": z, "first_s": over, "respawn_s": resp})
+    return out
+
+
 def build(raw, groups=None):
     """Pure: raw asset dicts (+ the map's breakable spawn groups) -> gamedata. Raises DataSchemaError
     if upstream shape changed."""
     try:
         gd = _build(raw)
-        gd["breakable_groups"] = attach_spawn_groups(gd["breakables"], groups if groups is not None
-                                                     else load_groups())
+        groups = groups if groups is not None else load_groups()
+        gd["breakable_groups"] = attach_spawn_groups(gd["breakables"], groups)
+        gd["healing"] = healing_orbs(raw, groups)
         return gd
     except DataSchemaError:
         raise

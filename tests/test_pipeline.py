@@ -47,8 +47,9 @@ class OrderingTests(unittest.TestCase):
         self.assertLess(names.index("raw_assets"), names.index("gamedata"))
         self.assertLess(names.index("gamedata"), names.index("situational_models"))
         self.assertLess(names.index("gamedata"), names.index("expert_counters"))
-        self.assertEqual(set(P.downstream(P.REGISTRY, ["gamedata"])) - {"gamedata", "raw_assets"},
-                         set(names) - {"gamedata", "raw_assets"})
+        self.assertLess(names.index("breakable_groups"), names.index("gamedata"))   # the map feeds gamedata
+        up = {"gamedata", "raw_assets", "breakable_groups"}
+        self.assertEqual(set(P.downstream(P.REGISTRY, ["gamedata"])) - up, set(names) - up)
 
 
 class RunTests(unittest.TestCase):

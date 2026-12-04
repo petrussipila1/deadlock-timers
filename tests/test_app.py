@@ -1100,3 +1100,34 @@ class BoxMapOnLeavingLaneTests(unittest.TestCase):
         s = next(o for o in tr.plan.stops if 1000 <= dist_to_path((o.x, o.y), path) <= 1500)
         self.at(900, (s.x, s.y))
         self.assertFalse(self.at(902, (s.x, s.y)).card.map)
+
+
+class HealingOrbTests(unittest.TestCase):
+    """Player 2026-12-04: "i would like the box map to have the healing spirits in it too"."""
+
+    def test_orbs_from_the_map_file_with_game_timing(self):
+        self.assertGreaterEqual(len(GD.get("healing") or []), 30)
+        o = GD["healing"][0]
+        self.assertEqual((o["first_s"], o["respawn_s"]), (180.0, 120.0))
+
+    def test_walking_through_takes_it_until_respawn_and_the_box_map_shows_them(self):
+        from deadlock_timers.routes import HealTracker
+        app, clock, wall = make(team=0, lane="Broadway")
+        app.set_box_view("nearby")
+        o = min(GD["healing"], key=lambda h: abs(h["x"]) + abs(h["y"] + 1500))
+        clock.set(200)
+        app.apply_detection({"seq": 1, "marker": {"world": [o["x"] + 3000, o["y"]]}})
+        app.view()
+        self.assertFalse(app.heals.taken_at)
+        app.apply_detection({"seq": 2, "marker": {"world": [o["x"] + 50, o["y"]]}})
+        clock.set(201)
+        app.view()
+        self.assertEqual(len(app.heals.taken_at), 1)
+        i = next(iter(app.heals.taken_at))
+        self.assertFalse(app.heals.up(i, 300))
+        self.assertTrue(app.heals.up(i, 201 + 120))
+        near = HealTracker(GD).near(200, (o["x"], o["y"]))
+        self.assertTrue(any(abs(x - o["x"]) < 1 and up for x, y, up, _b in near))
+        m = app._map(201)
+        if m.get("trip"):                                   # box map up: the orbs ride along
+            self.assertTrue(m["heals"])
