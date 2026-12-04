@@ -53,6 +53,11 @@ from .routes import load_gamedata  # noqa: E402
 from . import rules  # noqa: E402
 from .hud import HUD_TOKENS, Hud  # noqa: E402
 
+# auto-update: found releases install themselves between matches (never mid-match)
+AUTO_UPDATE = {"version": "au-1 (2026-12-04)", "enabled": True,
+               "check_s": 300,      # look for a release every 5 min (GitHub polls stay <= 1 / 10 min: launcher)
+               "idle_s": 30}        # no match clock this long = between matches: safe to swap
+
 UI = {"tick_ms": 200, "topmost_every_s": 1.5, "alpha": 0.92,
       "layout_every_s": 2.0,     # re-find the game window (moved, resized, other monitor)
       "env_every_s": 5.0,        # re-read video mode / install / HUD inset (live first-run checks)
@@ -212,6 +217,11 @@ class Overlay:
 
     def _tick(self):
         """One frame. Returns True when the overlay is shutting down."""
+        try:
+            if self._auto_update(self.app.clock.read()):
+                return True
+        except Exception as e:                       # updating must never cost the overlay
+            self.log.record("overlay", "auto_update_failed", error=repr(e)[:200])
         if True:   # (kept flat for diff readability)
             while not self.actions.empty():
                 act = self.actions.get_nowait()
@@ -529,8 +539,8 @@ class Overlay:
             self.log.record("overlay", "update_layered_failed", err=ctypes.GetLastError())
 
     # ------------------------------------------------------------- updates
-    def _start_update_watch(self, every_s=900):
-        """Installed copies: check the update source every 15 min in the background.
+    def _start_update_watch(self, every_s=None):
+        """Installed copies: check the update source every AUTO_UPDATE['check_s'] in the background.
         The result is shown ONLY in the control center (never on the in-game card)."""
         import threading
         from pathlib import Path
@@ -546,19 +556,41 @@ class Overlay:
                     self.update = {"available": bool(v), "version": (v or "")[:8]}
                 except Exception as e:
                     self.update = {"available": False, "error": repr(e)[:120]}
-                time.sleep(every_s)
+                time.sleep(every_s or AUTO_UPDATE["check_s"])
         threading.Thread(target=loop, daemon=True, name="update-watch").start()
 
-    def restart_to_update(self):
+    def restart_to_update(self, open_control=True):
         """Hand over to the launcher (it waits for us to exit, updates, relaunches)."""
         import os
         import subprocess
         from pathlib import Path
         root = Path(__file__).resolve().parent.parent
         from .launcher import pythonw
-        subprocess.Popen([pythonw(), str(root / "launch.py"), "--open", "--after-pid", str(os.getpid())], cwd=root,
-                         creationflags=getattr(subprocess, "DETACHED_PROCESS", 0))
+        args = [pythonw(), str(root / "launch.py")] + (["--open"] if open_control else []) + \
+            ["--after-pid", str(os.getpid())]
+        subprocess.Popen(args, cwd=root, creationflags=getattr(subprocess, "DETACHED_PROCESS", 0))
         self.app.quit_requested = True
+
+    def _auto_update(self, now):
+        """Auto-update (2026-12-04, player: "make the app update automatically when we release"): a found
+        update installs ITSELF - but only between matches (no match clock for AUTO_UPDATE['idle_s']),
+        never mid-match. The overlay comes back on its own a few seconds later; no prompt, no pop-up."""
+        import time as _t
+        if not (self.update or {}).get("available") or not AUTO_UPDATE["enabled"]:
+            self._idle_since = None
+            return False
+        if now is not None:                          # in a match (or its clock is live): wait
+            self._idle_since = None
+            return False
+        w = _t.monotonic()
+        if getattr(self, "_idle_since", None) is None:
+            self._idle_since = w
+            return False
+        if w - self._idle_since < AUTO_UPDATE["idle_s"]:
+            return False
+        self.log.record("overlay", "auto_update", version=self.update.get("version"))
+        self.restart_to_update(open_control=False)
+        return True
 
     # --------------------------------------------------------- control center
     def open_control(self):

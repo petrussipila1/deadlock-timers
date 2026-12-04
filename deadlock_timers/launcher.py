@@ -37,7 +37,7 @@ RELEASE_REPO = "petrussipila1/deadlock-timers"
 GITHUB_POLICY = {
     "version": "2026-11-28a",
     "api": "https://api.github.com/repos/{repo}/releases/latest",
-    "poll_min_s": 1800,          # unauthenticated limit is 60 req/h per IP: at most one poll / 30 min
+    "poll_min_s": 600,           # unauthenticated limit is 60 req/h per IP: one poll / 10 min = 6/h (304s free)
     "backoff_s": [1800, 3600, 4 * 3600, 12 * 3600],   # consecutive failures without a reset header
     "rejected_retry_s": 6 * 3600,                    # a release that failed sha/manifest checks
     "http_timeout_s": 15,

@@ -446,10 +446,18 @@ def groups_validate(ctx):
 # ---- build-stamped facts: re-verified (not just flagged) on every new build. 6883 and 6890 both broke CI
 # by moving a stamp (the player's rule: second occurrence -> the mechanism). A stamp only moves when the facts
 # were RE-CHECKED against the new build and still hold; drift fails loudly and keeps the old stamp.
+GAME_DIRS = ("/mnt/c/Program Files (x86)/Steam/steamapps/common/Deadlock/game/citadel",     # WSL
+             "C:/Program Files (x86)/Steam/steamapps/common/Deadlock/game/citadel")          # Windows
+
+
 def _game_dir(ctx):
-    d = Path(os.environ.get("DEADLOCK_GAME_DIR") or
-             "/mnt/c/Program Files (x86)/Steam/steamapps/common/Deadlock/game/citadel")
-    return d if (d / "steam.inf").exists() else None
+    for d in ([os.environ["DEADLOCK_GAME_DIR"]] if os.environ.get("DEADLOCK_GAME_DIR") else []) + list(GAME_DIRS):
+        try:
+            if (Path(d) / "steam.inf").exists():
+                return Path(d)
+        except OSError:                              # e.g. a WSL path probed from Windows Python
+            continue
+    return None
 
 
 def _installed_build(ctx):
