@@ -15,7 +15,7 @@
   "min_stops": 3,
   "path_step_s": 1.0
  },
- "game_build": 6895,
+ "game_build": 6897,
  "map_era": "City Never Sleeps (2026-09-29 map rework; tough crates added). Sources 2026-10-02..11-09.",
  "method": "player world positions read off the videos' cl_showpos overlay (5 fps), snapped to the game-file breakables: a box the path passes within pass_r on its level is a stop, in the order passed. Not read: whether each box was actually broken (sure = within sure_r).",
  "sources": {

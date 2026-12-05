@@ -5565,8 +5565,8 @@
   "patch_boundary_unix": 1796022000
  },
  "schema": 1,
- "client_version": 6895,
- "built_at": "2026-12-04T19:47:55+00:00",
+ "client_version": 6897,
+ "built_at": "2026-12-05T02:55:14+00:00",
  "source": "api.deadlock-api.com/v1/assets (extracted from game files)",
  "map_radius": 10752,
  "minimap_url": "https://assets-bucket.deadlock-api.com/assets-api-res/images/maps/minimap_midtown_mid.png",
@@ -17613,6 +17613,7 @@
   "6882": 1795716000,
   "6883": 1795716000,
   "6890": 1796022000,
-  "6895": 1796022000
+  "6895": 1796022000,
+  "6897": 1796022000
  }
 }
