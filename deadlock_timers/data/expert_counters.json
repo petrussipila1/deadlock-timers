@@ -1,7 +1,7 @@
 {
  "basis": "curated threat tags per hero; every number is read from the game files of this build",
- "game_build": 6897,
- "generated": "2026-12-05",
+ "game_build": 6899,
+ "generated": "2026-12-07",
  "heroes": {
   "Abrams": {
    "advice": [],
